@@ -165,7 +165,9 @@ export function AccountScreen() {
         <p className="field__hint">
           {sharing === null
             ? 'Le planning reste sur ce téléphone : aucun serveur n’est configuré.'
-            : syncStatus === 'offline'
+            : syncStatus === 'error'
+              ? 'Le serveur refuse la synchronisation (voir le bandeau en haut). Vos modifications restent sur ce téléphone.'
+              : syncStatus === 'offline'
               ? 'Hors ligne. Le planning reste consultable ; vos modifications partiront dès le retour du réseau.'
               : 'Planning partagé : les changements arrivent sur les autres téléphones en quelques secondes.'}
         </p>

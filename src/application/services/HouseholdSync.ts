@@ -3,7 +3,8 @@ import type { LocalSnapshotStore } from '../ports/LocalSnapshotStore';
 import { RemoteRejection, type PlanningRemote } from '../ports/PlanningRemote';
 import type { SessionStore } from '../ports/SessionStore';
 
-export type SyncStatus = 'synced' | 'offline';
+/** offline : pas de réseau ; error : réseau présent mais le serveur refuse (schéma pas à jour, droits…). */
+export type SyncStatus = 'synced' | 'offline' | 'error';
 type SyncListener = (status: SyncStatus) => void;
 
 const MAX_ROUNDS = 3;
@@ -22,12 +23,26 @@ export class HouseholdSync {
   private readonly listeners = new Set<SyncListener>();
   private running: Promise<SyncStatus> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private readonly isOnline: () => boolean;
+  private lastErrorMessage: string | null = null;
 
-  public constructor(remote: PlanningRemote, changeLog: ChangeLog, local: LocalSnapshotStore, session: SessionStore) {
+  public constructor(
+    remote: PlanningRemote,
+    changeLog: ChangeLog,
+    local: LocalSnapshotStore,
+    session: SessionStore,
+    isOnline: () => boolean = () => false,
+  ) {
+    this.isOnline = isOnline;
     this.remote = remote;
     this.changeLog = changeLog;
     this.local = local;
     this.session = session;
+  }
+
+  /** Message technique du dernier échec quand le réseau est présent (pour le diagnostic). */
+  public get lastError(): string | null {
+    return this.lastErrorMessage;
   }
 
   public subscribe(listener: SyncListener): () => void {
@@ -64,11 +79,14 @@ export class HouseholdSync {
         if ((await this.changeLog.pending()).length > 0) continue;
         await this.local.replaceAll(snapshot);
         this.session.setCurrentMemberId(snapshot.selfId);
+        this.lastErrorMessage = null;
         return 'synced';
       }
       return 'synced';
-    } catch {
-      return 'offline';
+    } catch (error) {
+      if (!this.isOnline()) return 'offline';
+      this.lastErrorMessage = error instanceof Error ? error.message : String(error);
+      return 'error';
     }
   }
 

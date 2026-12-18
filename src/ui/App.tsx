@@ -64,9 +64,10 @@ export function App() {
       refresh,
       dataVersion: version,
       syncStatus,
+      syncError: syncStatus === 'error' ? (sharing?.sync.lastError ?? null) : null,
       familyLabel,
     };
-  }, [household, refresh, version, syncStatus, familyLabel]);
+  }, [household, refresh, version, syncStatus, familyLabel, sharing]);
 
   // La nounou n'a pas de couleur à choisir : on oublie la demande.
   const role = household?.currentMember?.role;
@@ -84,6 +85,8 @@ export function App() {
           <p className="onboarding__text">
             {syncStatus === 'offline'
               ? 'Pas de connexion internet. Le planning se téléchargera dès le retour du réseau.'
+              : syncStatus === 'error'
+                ? `Le serveur refuse la synchronisation : ${sharing.sync.lastError ?? 'raison inconnue'}.`
               : 'Récupération des horaires de la famille.'}
           </p>
         </div>
@@ -106,6 +109,11 @@ export function App() {
         {syncStatus === 'offline' && (
           <p className="sync-banner" role="status">
             Hors ligne : vos modifications partiront dès le retour du réseau.
+          </p>
+        )}
+        {syncStatus === 'error' && (
+          <p className="sync-banner sync-banner--error" role="alert">
+            Synchronisation impossible : {state.syncError ?? 'raison inconnue'}. Vos modifications restent sur ce téléphone.
           </p>
         )}
         {tab === 'planning' && <PlanningScreen />}

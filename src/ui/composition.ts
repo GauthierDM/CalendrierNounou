@@ -118,7 +118,7 @@ export function createUseCases(): UseCases {
     members = new RecordingMemberRepository(members, changeLog);
     notifications = new RecordingNotificationRepository(notifications, changeLog);
     setUpHousehold = new CreateSharedHousehold(remote, ids);
-    const sync = new HouseholdSync(remote, changeLog, snapshots, session);
+    const sync = new HouseholdSync(remote, changeLog, snapshots, session, () => navigator.onLine);
     changeLog.onRecorded = () => sync.requestSoon();
     sharing = {
       sync,
