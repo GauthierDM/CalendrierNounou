@@ -39,8 +39,10 @@ const SECTIONS: readonly RuleSection[] = [
       <ul>
         <li>Journée habituelle : 9 h. Repos quotidien d’au moins 11 h d’affilée, tous contrats confondus. L’appli refuse moins de 11 h.</li>
         <li>Durée conventionnelle : 45 h par semaine. Le contrat peut prévoir moins, ou plus dans la limite du maximum.</li>
-        <li>Maximum : 48 h par semaine, calculées sur une moyenne de 4 mois. Une semaine peut dépasser 48 h si la moyenne reste en dessous ; l’appli calcule la moyenne des semaines travaillées sur les 17 dernières semaines et refuse au-delà de 48 h.</li>
-        <li>Avec l’accord écrit de l’assistante maternelle, la moyenne peut se calculer sur 12 mois, dans la limite de 2 250 h par an.</li>
+        <li>Maximum légal : 48 h par semaine, calculées sur une moyenne de 4 mois (12 mois avec accord écrit, 2 250 h par an au plus).</li>
+        <li>
+          <strong>Pour ce planning : 48 h maximum chaque semaine, sans moyenne.</strong> L’appli refuse toute journée qui ferait dépasser 48 h dans la semaine.
+        </li>
         <li>Heures complémentaires : au-delà du contrat et jusqu’à 45 h. Si elles dépassent 1/3 des heures du contrat pendant 16 semaines d’affilée, les parties se rencontrent pour revoir l’organisation.</li>
         <li>Choix du foyer : le mercredi, la garde se termine à 13 h.</li>
       </ul>
@@ -55,7 +57,7 @@ const SECTIONS: readonly RuleSection[] = [
     ],
     body: (
       <ul>
-        <li>Au-delà de 45 h par semaine : majoration fixée au contrat, au moins 10 %. L’appli avertit sans bloquer.</li>
+        <li>De 45 h à 48 h par semaine : majoration fixée au contrat, au moins 10 %. L’appli avertit sans bloquer.</li>
         <li>Heures complémentaires (jusqu’à 45 h) : majorées seulement si le contrat le prévoit par écrit.</li>
         <li>Enfant présentant des difficultés particulières : majoration fixée au contrat selon l’importance des difficultés.</li>
       </ul>

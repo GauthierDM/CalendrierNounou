@@ -57,16 +57,6 @@ describe('plafonds légaux à la saisie et notifications', () => {
     await expect(plan.execute({ date: '2027-01-15', start: '07:00', end: '17:00', authorId: claire.id })).rejects.toThrow(/48 h/);
   });
 
-  it('accepte une semaine à 49 h si la moyenne sur 4 mois reste sous 48 h', async () => {
-    for (const d of ['04', '05', '07']) await plan.execute({ date: `2027-01-${d}`, start: '08:00', end: '17:00', authorId: claire.id });
-    await plan.execute({ date: '2027-01-06', start: '08:00', end: '13:00', authorId: claire.id });
-    await plan.execute({ date: '2027-01-08', start: '08:00', end: '17:00', authorId: claire.id });
-    for (const d of ['11', '12', '14']) await plan.execute({ date: `2027-01-${d}`, start: '07:00', end: '18:00', authorId: claire.id });
-    await plan.execute({ date: '2027-01-13', start: '07:00', end: '13:00', authorId: claire.id });
-    const { warnings } = await plan.execute({ date: '2027-01-15', start: '07:00', end: '17:00', authorId: claire.id });
-    expect(warnings.map((w) => w.kind)).toEqual(['weekAbove48']);
-  });
-
   it('refuse moins de 11 h de repos entre deux journées', async () => {
     await plan.execute({ date: '2027-01-11', start: '09:00', end: '21:00', authorId: claire.id });
     await expect(plan.execute({ date: '2027-01-12', start: '07:00', end: '12:00', authorId: claire.id })).rejects.toThrow(/11 h/);
@@ -94,9 +84,9 @@ describe('plafonds légaux à la saisie et notifications', () => {
     expect(await notifications.countUnread(claire.id)).toBe(0);
   });
 
-  it('la copie de semaine saute une journée qui ferait dépasser 48 h de moyenne', async () => {
-    // Source : 4 × 12 h = 48 h. Cible : déjà 6 h le mercredi ; le 4e jour copié mènerait à 54 h, soit 51 h de moyenne.
-    for (const d of ['11', '12', '14', '15']) await plan.execute({ date: `2027-01-${d}`, start: '07:00', end: '19:00', authorId: claire.id });
+  it('la copie de semaine saute une journée qui dépasserait 48 h', async () => {
+    // Source : 4 × 11 h = 44 h. Cible : déjà 6 h le mercredi, donc le 4e jour copié mènerait à 50 h.
+    for (const d of ['11', '12', '14', '15']) await plan.execute({ date: `2027-01-${d}`, start: '07:00', end: '18:00', authorId: claire.id });
     await plan.execute({ date: '2027-01-20', start: '07:00', end: '13:00', authorId: claire.id });
     const result = await new CopyWeek(shifts, absences, calendar, ids, notifier).execute(isoDate('2027-01-11'), claire.id);
     expect(result).toEqual({ copied: 3, skipped: 1 });

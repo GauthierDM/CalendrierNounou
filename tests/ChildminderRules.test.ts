@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createShift, type Shift } from '../src/domain/model/Shift';
-import { evaluateFourMonthAverage, evaluateWeek } from '../src/domain/rules/ChildminderRules';
+import { evaluateWeek } from '../src/domain/rules/ChildminderRules';
 import { isoDate } from '../src/domain/time/IsoDate';
 import { parseTimeOfDay } from '../src/domain/time/TimeOfDay';
 
@@ -19,23 +19,8 @@ describe("règles assistante maternelle", () => {
     expect(evaluateWeek(week('08:00', '17:30')).map((a) => a.kind)).toEqual(['majoredHours']);
   });
 
-  it('au-delà de 48 h sur une semaine : simple avertissement', () => {
-    expect(evaluateWeek(week('07:30', '17:30')).map((a) => a.kind)).toEqual(['weekAbove48']);
-  });
-
-  it('moyenne sur 4 mois : 50 h puis 44 h passent (47 h), 50 h seule ne passe pas', () => {
-    const fifty = week('07:30', '17:30');
-    expect(evaluateFourMonthAverage(isoDate('2027-01-11'), fifty)?.kind).toBe('averageMaxExceeded');
-    const previous = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07'].map((d) => shift(d, '07:00', '18:00'));
-    expect(evaluateFourMonthAverage(isoDate('2027-01-11'), [...previous, ...fifty])).toBeNull();
-  });
-
-  it('seules les semaines travaillées entrent dans la moyenne', () => {
-    const fifty = week('07:30', '17:30');
-    const longAgo = ['2026-08-03'].map((d) => shift(d, '08:00', '10:00'));
-    // Hors de la fenêtre de 17 semaines : ne dilue pas la moyenne.
-    expect(evaluateFourMonthAverage(isoDate('2027-01-11'), [...fifty, ...longAgo])).not.toBeNull();
-    expect(evaluateFourMonthAverage(isoDate('2027-01-11'), fifty)).not.toBeNull();
+  it('au-delà de 48 h sur une semaine : plafond dépassé', () => {
+    expect(evaluateWeek(week('07:30', '17:30')).map((a) => a.kind)).toEqual(['weeklyMaxExceeded']);
   });
 
   it('repos de moins de 11 h entre deux journées', () => {

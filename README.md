@@ -32,7 +32,7 @@ src/
     time/          IsoDate (jour civil), TimeOfDay (minutes depuis minuit)
     calendar/      Jours fériés français (calcul local de Pâques), jours ouvrés
     model/         Shift (journée de garde), Absence, Member
-    rules/         CCN IDCC 3239 : 45 h, 48 h en moyenne sur 4 mois, repos de 11 h, congés, absences
+    rules/         CCN IDCC 3239 : 45 h, 48 h par semaine, repos de 11 h, congés, absences
   application/
     ports/         Interfaces que l'infrastructure implémente (repositories, ids)
     services/      PlanningNotifier, HouseholdSync (outbox puis rechargement)
@@ -73,7 +73,7 @@ Facultatif : sans clé VAPID, les changements restent visibles dans l'onglet Act
 
 ## Règles légales
 
-Bouton **i** à côté des flèches du planning : résumé de la convention collective IDCC 3239, section par section, avec un lien Légifrance par article. L'appli refuse une journée qui ferait passer la moyenne des 17 dernières semaines travaillées au-delà de 48 h (art. 96.3) ou laisserait moins de 11 h de repos (art. 96.1), et avertit au-delà de 45 h (heures majorées, art. 110.1).
+Bouton **i** à côté des flèches du planning : résumé de la convention collective IDCC 3239, section par section, avec un lien Légifrance par article. L'appli refuse une journée qui ferait dépasser 48 h dans la semaine (choix du foyer, plus strict que la moyenne sur 4 mois de l'art. 96.3) ou laisserait moins de 11 h de repos (art. 96.1), et avertit au-delà de 45 h (heures majorées, art. 110.1).
 
 ## Feuille de route
 

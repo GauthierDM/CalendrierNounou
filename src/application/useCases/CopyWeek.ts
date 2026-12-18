@@ -5,7 +5,7 @@ import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { ShiftRepository } from '../ports/ShiftRepository';
 import type { PlanningNotifier } from '../services/PlanningNotifier';
-import { averageWindowAround, evaluateWithCandidate, isBlocking } from '../../domain/rules/ChildminderRules';
+import { weekAround, evaluateWithCandidate, isBlocking } from '../../domain/rules/ChildminderRules';
 import type { Shift } from '../../domain/model/Shift';
 
 export interface CopyWeekResult {
@@ -40,14 +40,13 @@ export class CopyWeek {
     const sourceMonday = startOfIsoWeek(sourceDay);
     const targetMonday = addDays(sourceMonday, 7);
     const targetSunday = addDays(targetMonday, 6);
-    const window = averageWindowAround(targetMonday);
+    const window = weekAround(targetMonday);
     const [source, nearby, absences] = await Promise.all([
       this.shifts.findBetween(sourceMonday, addDays(sourceMonday, 6)),
       this.shifts.findBetween(window.from, window.to),
       this.absences.findOverlapping(targetMonday, targetSunday),
     ]);
     const taken = new Set(nearby.filter((s) => s.date >= targetMonday && s.date <= targetSunday).map((s) => s.date));
-    // Shifts autour de la semaine cible : nécessaires au contrôle de la moyenne sur 4 mois.
     const context: Shift[] = [...nearby];
 
     let copied = 0;
