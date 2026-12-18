@@ -1,4 +1,5 @@
 import { DomainError } from '../DomainError';
+import type { PaySettings } from './PaySettings';
 
 export type MemberRole = 'parent' | 'nanny';
 
@@ -8,6 +9,8 @@ export interface Member {
   readonly role: MemberRole;
   /** Couleur choisie dans le panel au premier lancement (hex). */
   readonly color: string;
+  /** Paramètres de salaire saisis par ce membre (chacun fait son propre calcul). */
+  readonly paySettings?: PaySettings;
 }
 
 /** Panel de couleurs proposé aux parents (contraste ≥ 4.5:1 sur blanc pour le texte). */

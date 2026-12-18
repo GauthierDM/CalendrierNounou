@@ -9,6 +9,7 @@ import {
 import { DomainError } from '../../domain/DomainError';
 import type { Absence, AbsenceKind } from '../../domain/model/Absence';
 import type { Member, MemberRole } from '../../domain/model/Member';
+import type { PaySettings } from '../../domain/model/PaySettings';
 import type { PlanningChange, PlanningNotification } from '../../domain/model/PlanningNotification';
 import type { Shift } from '../../domain/model/Shift';
 import { isoDate } from '../../domain/time/IsoDate';
@@ -17,14 +18,20 @@ import type { HouseholdDirectory } from '../../application/ports/HouseholdDirect
 import type { PushSubscriptionData } from '../../application/ports/PushChannel';
 import type { SupabaseConfig } from './supabaseConfig';
 
-const MEMBER_COLUMNS = 'id, user_id, first_name, role, color';
+const MEMBER_COLUMNS = 'id, user_id, first_name, role, color, pay_settings';
 
-interface MemberRow { id: string; user_id: string | null; first_name: string; role: MemberRole; color: string }
+interface MemberRow { id: string; user_id: string | null; first_name: string; role: MemberRole; color: string; pay_settings: PaySettings | null }
 interface ShiftRow { id: string; date: string; start_min: number; end_min: number; author_id: string; note: string | null }
 interface AbsenceRow { id: string; kind: AbsenceKind; from_date: string; to_date: string; declared_by: string; reason: string | null }
 interface NotificationRow { id: string; recipient_id: string; author_id: string; change: PlanningChange; created_at: string; read: boolean }
 
-const toMember = (r: MemberRow): Member => ({ id: r.id, firstName: r.first_name, role: r.role, color: r.color });
+const toMember = (r: MemberRow): Member => ({
+  id: r.id,
+  firstName: r.first_name,
+  role: r.role,
+  color: r.color,
+  ...(r.pay_settings !== null ? { paySettings: r.pay_settings } : {}),
+});
 const toShift = (r: ShiftRow): Shift => ({
   id: r.id,
   date: isoDate(r.date),
@@ -235,7 +242,7 @@ export class SupabasePlanningRemote implements PlanningRemote {
         });
       }
       case 'member':
-        return this.client.from('members').update({ first_name: change.value.firstName, color: change.value.color }).eq('id', change.value.id);
+        return this.client.from('members').update({ first_name: change.value.firstName, color: change.value.color, pay_settings: change.value.paySettings ?? null }).eq('id', change.value.id);
     }
   }
 

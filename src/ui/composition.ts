@@ -41,6 +41,7 @@ import { LocalStorageHouseholdDirectory } from '../infrastructure/sync/LocalStor
 import { SupabasePlanningRemote } from '../infrastructure/sync/SupabasePlanningRemote';
 import { readSupabaseConfig, readVapidPublicKey } from '../infrastructure/sync/supabaseConfig';
 import { WebPushChannel } from '../infrastructure/push/WebPushChannel';
+import { GetMonthPay, SavePaySettings } from '../application/useCases/PayEstimates';
 import { ChangeHistory } from '../application/services/ChangeHistory';
 import { ExportPlanning } from '../application/useCases/ExportPlanning';
 import { GetUpcomingDays } from '../application/useCases/GetUpcomingDays';
@@ -84,6 +85,8 @@ export interface UseCases {
   readonly getUsualHours: GetUsualHours;
   readonly exportPlanning: ExportPlanning;
   readonly history: ChangeHistory;
+  readonly savePaySettings: SavePaySettings;
+  readonly getMonthPay: GetMonthPay;
   readonly sharing: SharingUseCases | null;
 }
 
@@ -152,6 +155,8 @@ export function createUseCases(): UseCases {
     getUsualHours: new GetUsualHours(shifts),
     exportPlanning: new ExportPlanning(members, shifts, absences),
     history,
+    savePaySettings: new SavePaySettings(members),
+    getMonthPay: new GetMonthPay(members, shifts, absences, calendar),
     sharing,
   };
 }

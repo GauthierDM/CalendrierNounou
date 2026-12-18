@@ -11,14 +11,20 @@ import { useHousehold } from '../useHousehold';
 import { reloadApp } from '../reloadApp';
 import { useUseCases } from '../useUseCases';
 import { JoinScreen } from './JoinScreen';
+import { SalaryScreen } from './SalaryScreen';
+import { monthOf, yearOf } from '../../domain/time/IsoDate';
+import { todayIso } from '../dates';
 
 const ROLE_LABELS = { parent: 'Parent', nanny: 'Nounou' } as const;
 
 export function AccountScreen() {
-  const { switchMember, changeMyColor, sharing, exportPlanning } = useUseCases();
+  const { switchMember, changeMyColor, sharing, exportPlanning, getMonthPay } = useUseCases();
+  const today = todayIso();
+  const { data: pay } = useAsync(() => getMonthPay.execute(yearOf(today), monthOf(today)), [getMonthPay, today]);
   const { members, me, refresh, syncStatus } = useHousehold();
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
+  const [showSalary, setShowSalary] = useState(false);
   const families = sharing?.listMyHouseholds.execute();
   const canInvite = sharing !== null && me.role === 'parent';
   const { data: codes, refresh: refreshCodes } = useAsync(
@@ -44,6 +50,7 @@ export function AccountScreen() {
   const pendingIds = new Set((codes ?? []).map((c) => c.memberId));
 
   if (joining) return <JoinScreen another onBack={() => setJoining(false)} onDone={reloadApp} />;
+  if (showSalary) return <SalaryScreen onClose={() => setShowSalary(false)} />;
 
   return (
     <div className="screen">
@@ -128,6 +135,17 @@ export function AccountScreen() {
           />
         )}
 
+        <section className="account-salary">
+          <h2 className="section-title">Salaire</h2>
+          {pay !== null && pay.differences.length > 0 && (
+            <p className="alert alert--warning" role="alert">
+              Les paramètres de salaire ne sont pas les mêmes pour tout le monde. Ouvrez le salaire estimé pour voir qui a saisi quoi.
+            </p>
+          )}
+          <button type="button" className="secondary-button" onClick={() => setShowSalary(true)}>
+            Salaire estimé du mois
+          </button>
+        </section>
         <InstallCard persistent />
         <PushCard />
 

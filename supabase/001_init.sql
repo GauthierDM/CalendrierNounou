@@ -24,6 +24,8 @@ create table if not exists public.members (
   created_at timestamptz not null default now()
 );
 create index if not exists members_user_idx on public.members(user_id);
+-- Paramètres de salaire saisis par chaque membre (estimation, comparée entre membres).
+alter table public.members add column if not exists pay_settings jsonb;
 
 create table if not exists public.shifts (
   id uuid primary key,
@@ -284,8 +286,8 @@ grant select, insert on public.notifications to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 revoke select, insert, update on public.members from authenticated;
-grant select (id, household_id, user_id, first_name, role, color, created_at) on public.members to authenticated;
-grant update (first_name, color) on public.members to authenticated;
+grant select (id, household_id, user_id, first_name, role, color, pay_settings, created_at) on public.members to authenticated;
+grant update (first_name, color, pay_settings) on public.members to authenticated;
 revoke insert, delete on public.households from authenticated;
 revoke update on public.notifications from authenticated;
 grant update (read) on public.notifications to authenticated;
