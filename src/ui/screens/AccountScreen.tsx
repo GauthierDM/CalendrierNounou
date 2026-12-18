@@ -4,6 +4,7 @@ import { ColorPanel } from '../components/ColorPanel';
 import { InviteCodes } from '../components/InviteCodes';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { InstallCard } from '../install/InstallCard';
+import { PushCard } from '../push/PushCard';
 import { memberStyle } from '../memberStyle';
 import { useAsync } from '../useAsync';
 import { useHousehold } from '../useHousehold';
@@ -128,6 +129,7 @@ export function AccountScreen() {
         )}
 
         <InstallCard persistent />
+        <PushCard />
 
         {error !== null && (
           <p className="form-error" role="alert">

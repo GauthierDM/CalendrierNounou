@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { DomainError } from '../../domain/DomainError';
 import { useUseCases } from '../useUseCases';
+import { PICK_COLOR_KEY } from './ColorStepScreen';
 
 /** La nounou (ou le second parent) saisit le code reçu d'un parent. */
 interface JoinScreenProps {
@@ -23,6 +24,8 @@ export function JoinScreen({ onBack, onDone, another = false }: JoinScreenProps)
     setError(null);
     try {
       await sharing.joinHousehold.execute(code);
+      // Un parent choisira sa couleur à l'ouverture du planning (sans effet pour la nounou).
+      localStorage.setItem(PICK_COLOR_KEY, '1');
       onDone();
     } catch (e) {
       setError(e instanceof DomainError ? e.message : 'Impossible de rejoindre le planning. Vérifiez la connexion internet.');

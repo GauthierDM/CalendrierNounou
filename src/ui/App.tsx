@@ -5,6 +5,7 @@ import { HouseholdContext, type HouseholdState } from './householdContextValue';
 import { AbsencesScreen } from './screens/AbsencesScreen';
 import { AccountScreen } from './screens/AccountScreen';
 import { ActivityScreen } from './screens/ActivityScreen';
+import { ColorStepScreen, PICK_COLOR_KEY } from './screens/ColorStepScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { PlanningScreen } from './screens/PlanningScreen';
 import { useSharedSync } from './useSharedSync';
@@ -19,6 +20,8 @@ export function App() {
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
 
   const [familyLabel, setFamilyLabel] = useState<string | null>(null);
+  const [pickColor, setPickColor] = useState(() => localStorage.getItem(PICK_COLOR_KEY) === '1');
+  const colorPicked = useCallback(() => setPickColor(false), []);
 
   useEffect(() => {
     void getHousehold.execute().then((next) => {
@@ -64,6 +67,12 @@ export function App() {
     };
   }, [household, refresh, version, syncStatus, familyLabel]);
 
+  // La nounou n'a pas de couleur à choisir : on oublie la demande.
+  const role = household?.currentMember?.role;
+  useEffect(() => {
+    if (role === 'nanny') localStorage.removeItem(PICK_COLOR_KEY);
+  }, [role]);
+
   if (household === null) return null; // lecture IndexedDB : quelques millisecondes
   if (state === null && linked && sharing !== null) {
     // Famille rattachée mais pas encore téléchargée sur ce téléphone.
@@ -81,6 +90,14 @@ export function App() {
     );
   }
   if (state === null) return <WelcomeScreen onDone={refresh} />;
+
+  if (pickColor && state.me.role === 'parent') {
+    return (
+      <HouseholdContext value={state}>
+        <ColorStepScreen onDone={colorPicked} />
+      </HouseholdContext>
+    );
+  }
 
   return (
     <HouseholdContext value={state}>

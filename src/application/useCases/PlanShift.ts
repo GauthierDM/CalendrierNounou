@@ -2,8 +2,8 @@ import { DomainError } from '../../domain/DomainError';
 import type { WorkingCalendar } from '../../domain/calendar/WorkingCalendar';
 import { createShift, type Shift } from '../../domain/model/Shift';
 import { assertWithinAvailability } from '../../domain/rules/AvailabilityRules';
-import { describeAlert, evaluateWithCandidate, isBlocking, type WorkTimeAlert } from '../../domain/rules/ChildminderRules';
-import { addDays, isoDate, startOfIsoWeek } from '../../domain/time/IsoDate';
+import { averageWindowAround, describeAlert, evaluateWithCandidate, isBlocking, type WorkTimeAlert } from '../../domain/rules/ChildminderRules';
+import { isoDate } from '../../domain/time/IsoDate';
 import { parseTimeOfDay } from '../../domain/time/TimeOfDay';
 import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
@@ -26,7 +26,7 @@ export interface PlanShiftResult {
 
 /**
  * Saisie d'une journée de garde : jour ouvré, pas d'absence, une journée par date,
- * disponibilités de la nounou et plafonds légaux (48 h, 11 h de repos) respectés.
+ * disponibilités de la nounou et plafonds légaux (48 h en moyenne sur 4 mois, 11 h de repos) respectés.
  */
 export class PlanShift {
   private readonly shifts: ShiftRepository;
@@ -60,10 +60,10 @@ export class PlanShift {
       throw new DomainError('Une absence est déjà prévue ce jour-là.');
     }
 
-    const monday = startOfIsoWeek(date);
-    const weekShifts = await this.shifts.findBetween(monday, addDays(monday, 6));
+    const window = averageWindowAround(date);
+    const nearbyShifts = await this.shifts.findBetween(window.from, window.to);
     // Une date = une journée : on remplace l'existante plutôt que d'empiler.
-    const existing = weekShifts.find((s) => s.date === date);
+    const existing = nearbyShifts.find((s) => s.date === date);
     const shift = createShift({
       id: existing?.id ?? this.ids.next(),
       date,
@@ -74,7 +74,7 @@ export class PlanShift {
     });
     assertWithinAvailability(shift.date, shift.end);
 
-    const alerts = evaluateWithCandidate(shift, weekShifts);
+    const alerts = evaluateWithCandidate(shift, nearbyShifts);
     const blocking = alerts.find(isBlocking);
     if (blocking !== undefined) throw new DomainError(describeAlert(blocking));
 

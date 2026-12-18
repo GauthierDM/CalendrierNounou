@@ -57,7 +57,7 @@ describe('cas d’usage', () => {
     expect(summary.monday).toBe('2027-01-11');
     expect(summary.days).toHaveLength(7);
     expect(summary.totalMinutes).toBe(46 * 60);
-    expect(summary.alerts.map((a) => a.kind)).toEqual(['needsWrittenAgreement']);
+    expect(summary.alerts.map((a) => a.kind)).toEqual(['majoredHours']);
   });
 
   it('refuse une fin après 13 h le mercredi', async () => {

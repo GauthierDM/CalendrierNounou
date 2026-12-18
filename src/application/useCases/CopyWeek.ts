@@ -5,7 +5,7 @@ import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { ShiftRepository } from '../ports/ShiftRepository';
 import type { PlanningNotifier } from '../services/PlanningNotifier';
-import { evaluateWithCandidate, isBlocking } from '../../domain/rules/ChildminderRules';
+import { averageWindowAround, evaluateWithCandidate, isBlocking } from '../../domain/rules/ChildminderRules';
 import type { Shift } from '../../domain/model/Shift';
 
 export interface CopyWeekResult {
@@ -40,13 +40,15 @@ export class CopyWeek {
     const sourceMonday = startOfIsoWeek(sourceDay);
     const targetMonday = addDays(sourceMonday, 7);
     const targetSunday = addDays(targetMonday, 6);
-    const [source, existing, absences] = await Promise.all([
+    const window = averageWindowAround(targetMonday);
+    const [source, nearby, absences] = await Promise.all([
       this.shifts.findBetween(sourceMonday, addDays(sourceMonday, 6)),
-      this.shifts.findBetween(targetMonday, targetSunday),
+      this.shifts.findBetween(window.from, window.to),
       this.absences.findOverlapping(targetMonday, targetSunday),
     ]);
-    const taken = new Set(existing.map((s) => s.date));
-    const targetWeek: Shift[] = [...existing];
+    const taken = new Set(nearby.filter((s) => s.date >= targetMonday && s.date <= targetSunday).map((s) => s.date));
+    // Shifts autour de la semaine cible : nécessaires au contrôle de la moyenne sur 4 mois.
+    const context: Shift[] = [...nearby];
 
     let copied = 0;
     let skipped = 0;
@@ -62,12 +64,12 @@ export class CopyWeek {
       }
       const { note: _note, ...withoutNote } = shift;
       const copy: Shift = { ...withoutNote, id: this.ids.next(), date, authorId };
-      if (evaluateWithCandidate(copy, targetWeek).some(isBlocking)) {
+      if (evaluateWithCandidate(copy, context).some(isBlocking)) {
         skipped += 1;
         continue;
       }
       await this.shifts.save(copy);
-      targetWeek.push(copy);
+      context.push(copy);
       copied += 1;
     }
     if (copied > 0) await this.notifier?.notify(authorId, { kind: 'weekCopied', fromMonday: sourceMonday, count: copied });

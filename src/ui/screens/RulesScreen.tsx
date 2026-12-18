@@ -3,10 +3,24 @@ import { Icon } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
 
 const CCN_URL = 'https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000044594539';
+const SERVICE_PUBLIC_URL = 'https://www.service-public.gouv.fr/particuliers/vosdroits/F838';
+
+/** Lien direct vers un article de la CCN 3239 sur Légifrance. */
+const ccnArticle = (label: string, kaliId: string): SourceLink => ({
+  label,
+  url: `https://www.legifrance.gouv.fr/conv_coll/article/${kaliId}`,
+});
+const ccn = (label: string): SourceLink => ({ label: `CCN ${label}`, url: CCN_URL });
+const SERVICE_PUBLIC: SourceLink = { label: 'Service-public.fr', url: SERVICE_PUBLIC_URL };
+
+interface SourceLink {
+  readonly label: string;
+  readonly url: string;
+}
 
 interface RuleSection {
   readonly title: string;
-  readonly source: string;
+  readonly sources: readonly SourceLink[];
   readonly body: ReactNode;
 }
 
@@ -14,19 +28,76 @@ interface RuleSection {
 const SECTIONS: readonly RuleSection[] = [
   {
     title: 'Durée du travail',
-    source: 'Code de l’action sociale et des familles, CCN',
+    sources: [
+      ccnArticle('Art. 96.1', 'KALIARTI000043942251'),
+      ccnArticle('Art. 96.2', 'KALIARTI000043942252'),
+      ccnArticle('Art. 96.3', 'KALIARTI000043942253'),
+      ccnArticle('Art. 96.4', 'KALIARTI000046111989'),
+      SERVICE_PUBLIC,
+    ],
     body: (
       <ul>
-        <li>45 h par semaine au plus sans accord écrit de l’assistante maternelle.</li>
-        <li>48 h par semaine au maximum, en moyenne sur 4 mois. L’appli bloque au-delà de 48 h dans la semaine.</li>
-        <li>11 h de repos consécutives entre deux journées.</li>
+        <li>Journée habituelle : 9 h. Repos quotidien d’au moins 11 h d’affilée, tous contrats confondus. L’appli refuse moins de 11 h.</li>
+        <li>Durée conventionnelle : 45 h par semaine. Le contrat peut prévoir moins, ou plus dans la limite du maximum.</li>
+        <li>Maximum : 48 h par semaine, calculées sur une moyenne de 4 mois. Une semaine peut dépasser 48 h si la moyenne reste en dessous ; l’appli calcule la moyenne des semaines travaillées sur les 17 dernières semaines et refuse au-delà de 48 h.</li>
+        <li>Avec l’accord écrit de l’assistante maternelle, la moyenne peut se calculer sur 12 mois, dans la limite de 2 250 h par an.</li>
+        <li>Heures complémentaires : au-delà du contrat et jusqu’à 45 h. Si elles dépassent 1/3 des heures du contrat pendant 16 semaines d’affilée, les parties se rencontrent pour revoir l’organisation.</li>
         <li>Choix du foyer : le mercredi, la garde se termine à 13 h.</li>
       </ul>
     ),
   },
   {
+    title: 'Heures majorées',
+    sources: [
+      ccnArticle('Art. 110.1', 'KALIARTI000043942293'),
+      ccnArticle('Art. 110.2', 'KALIARTI000043942294'),
+      ccnArticle('Art. 110.3', 'KALIARTI000043942295'),
+    ],
+    body: (
+      <ul>
+        <li>Au-delà de 45 h par semaine : majoration fixée au contrat, au moins 10 %. L’appli avertit sans bloquer.</li>
+        <li>Heures complémentaires (jusqu’à 45 h) : majorées seulement si le contrat le prévoit par écrit.</li>
+        <li>Enfant présentant des difficultés particulières : majoration fixée au contrat selon l’importance des difficultés.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Organisation et planning',
+    sources: [
+      ccnArticle('Art. 97.1', 'KALIARTI000043942256'),
+      ccnArticle('Art. 97.2', 'KALIARTI000043942257'),
+      ccnArticle('Art. 98.1.1', 'KALIARTI000043942260'),
+      ccnArticle('Art. 98.1.2', 'KALIARTI000043942261'),
+      ccnArticle('Art. 98.2', 'KALIARTI000043942262'),
+      ccnArticle('Art. 99', 'KALIARTI000043942263'),
+    ],
+    body: (
+      <ul>
+        <li>Accueil régulier : soit 52 semaines sur 12 mois (congés payés compris), soit 46 semaines ou moins (hors congés payés).</li>
+        <li>Les périodes de travail sont fixées par le contrat. Elles peuvent changer si le contrat le prévoit, en respectant le délai de prévenance.</li>
+        <li>Si elles ne peuvent pas être fixées à la signature, les parents remettent un planning écrit dans le délai de prévenance prévu au contrat. Ce planning en tient lieu.</li>
+        <li>Accueil 46 semaines ou moins : les semaines non travaillées, si elles ne sont pas connues à la signature, sont communiquées par écrit au moins 2 mois calendaires à l’avance.</li>
+        <li>Situation exceptionnelle ou imprévisible : des heures en plus du contrat ou du planning, d’un commun accord.</li>
+        <li>Accueil occasionnel (court et irrégulier) : conditions fixées au contrat.</li>
+        <li>Décompte : le travail commence à l’heure prévue ou à l’arrivée de l’enfant si elle est plus tôt, et finit à l’heure prévue ou au départ de l’enfant s’il part plus tard.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Repos hebdomadaire',
+    sources: [ccnArticle('Art. 100', 'KALIARTI000043942264'), SERVICE_PUBLIC],
+    body: (
+      <ul>
+        <li>Au moins 24 h de repos par semaine, plus les 11 h de repos quotidien : 35 h au total.</li>
+        <li>Jour fixé au contrat, de préférence le dimanche. Avec plusieurs employeurs, c’est le même jour pour tous.</li>
+        <li>Pas plus de 6 jours de travail d’affilée dans une même semaine. L’appli exclut déjà les week-ends.</li>
+        <li>Enfant confié exceptionnellement le jour de repos : heures majorées de 25 % ou récupérées, à convenir avant.</li>
+      </ul>
+    ),
+  },
+  {
     title: 'Congés payés',
-    source: 'CCN art. 48.1.1 et 102.1',
+    sources: [ccn('art. 48.1.1 et 102.1')],
     body: (
       <ul>
         <li>Année de congés : du 1er juin au 31 mai.</li>
@@ -39,7 +110,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Dates des congés',
-    source: 'CCN art. 48.1.1.3, 48.1.1.4 et 102.1.1',
+    sources: [ccn('art. 48.1.1.3, 48.1.1.4 et 102.1.1')],
     body: (
       <ul>
         <li>Les dates se fixent d’un commun accord, au plus tard le 1er mars. À défaut d’accord, les parents (seul employeur) les fixent avant le 1er mars.</li>
@@ -52,7 +123,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Paiement des congés',
-    source: 'CCN art. 48.1.1.5 et 102.1.2',
+    sources: [ccn('art. 48.1.1.5 et 102.1.2')],
     body: (
       <ul>
         <li>On retient le plus favorable : le maintien du salaire ou 1/10e du salaire brut de l’année de référence.</li>
@@ -63,7 +134,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Absences de l’enfant',
-    source: 'CCN art. 105',
+    sources: [ccn('art. 105')],
     body: (
       <ul>
         <li>Une absence non prévue au contrat (convenance des parents) est payée.</li>
@@ -75,7 +146,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Jours fériés',
-    source: 'CCN art. 47',
+    sources: [ccn('art. 47'), { label: 'Service-public.fr', url: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F12812' }],
     body: (
       <ul>
         <li>1er mai : chômé et payé. Travaillé seulement par accord, payé double (+100 %).</li>
@@ -86,7 +157,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Congés pour événements familiaux',
-    source: 'CCN art. 48.1.3.1',
+    sources: [ccn('art. 48.1.3.1')],
     body: (
       <ul>
         <li>Payés, sur justificatif, en jours ouvrables.</li>
@@ -99,7 +170,7 @@ const SECTIONS: readonly RuleSection[] = [
   },
   {
     title: 'Congés non payés',
-    source: 'CCN art. 48.2',
+    sources: [ccn('art. 48.2')],
     body: (
       <ul>
         <li>Son propre enfant malade (moins de 16 ans, certificat sous 48 h) : 3 jours par année civile, 5 si l’enfant a moins d’un an ou si elle a 3 enfants de moins de 16 ans.</li>
@@ -125,14 +196,24 @@ export function RulesScreen({ onClose }: { onClose: () => void }) {
       />
       <main className="screen__body rules">
         <p className="rules__intro">
-          Résumé de la convention collective des particuliers employeurs (IDCC 3239). Touchez un thème pour le déplier.
+          Résumé de la convention collective des particuliers employeurs (IDCC 3239). Touchez un thème pour le déplier, et une source pour lire le texte officiel.
         </p>
         {SECTIONS.map((section) => (
           <details key={section.title} className="rule">
             <summary className="rule__summary">{section.title}</summary>
             <div className="rule__body">
               {section.body}
-              <p className="rule__source">Source : {section.source}</p>
+              <p className="rule__source">
+                Sources :{' '}
+                {section.sources.map((source, index) => (
+                  <span key={source.label}>
+                    {index > 0 ? ', ' : ''}
+                    <a href={source.url} target="_blank" rel="noreferrer">
+                      {source.label}
+                    </a>
+                  </span>
+                ))}
+              </p>
             </div>
           </details>
         ))}

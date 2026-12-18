@@ -3,6 +3,7 @@ import type { PlanningChange, PlanningNotification } from '../../domain/model/Pl
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDayMonth, formatLongDate } from '../dates';
 import { memberStyle } from '../memberStyle';
+import { PushCard } from '../push/PushCard';
 import { useAsync } from '../useAsync';
 import { useHousehold } from '../useHousehold';
 import { useUseCases } from '../useUseCases';
@@ -38,6 +39,7 @@ export function ActivityScreen({ onRead }: { onRead: () => void }) {
     <div className="screen">
       <ScreenHeader kicker="Activité" title="Changements récents" />
       <main className="screen__body">
+        <PushCard />
         {notifications?.length === 0 && (
           <p className="empty-state">Rien de neuf : personne d'autre n'a modifié le planning.</p>
         )}
