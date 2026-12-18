@@ -1,0 +1,146 @@
+import type { ReactNode } from 'react';
+import { Icon } from '../components/Icon';
+import { ScreenHeader } from '../components/ScreenHeader';
+
+const CCN_URL = 'https://www.legifrance.gouv.fr/conv_coll/id/KALICONT000044594539';
+
+interface RuleSection {
+  readonly title: string;
+  readonly source: string;
+  readonly body: ReactNode;
+}
+
+/** Résumé de la convention collective IDCC 3239 (socle commun + socle assistant maternel). */
+const SECTIONS: readonly RuleSection[] = [
+  {
+    title: 'Durée du travail',
+    source: 'Code de l’action sociale et des familles, CCN',
+    body: (
+      <ul>
+        <li>45 h par semaine au plus sans accord écrit de l’assistante maternelle.</li>
+        <li>48 h par semaine au maximum, en moyenne sur 4 mois. L’appli bloque au-delà de 48 h dans la semaine.</li>
+        <li>11 h de repos consécutives entre deux journées.</li>
+        <li>Choix du foyer : le mercredi, la garde se termine à 13 h.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Congés payés',
+    source: 'CCN art. 48.1.1 et 102.1',
+    body: (
+      <ul>
+        <li>Année de congés : du 1er juin au 31 mai.</li>
+        <li>2,5 jours ouvrables acquis par mois travaillé, 30 jours au maximum (5 semaines). Arrondi au jour supérieur.</li>
+        <li>Jours ouvrables : du lundi au samedi, hors jours fériés chômés.</li>
+        <li>+2 jours par enfant à charge de moins de 15 ans, sans dépasser 30 jours.</li>
+        <li>Si les droits sont inférieurs à 30 jours, elle peut prendre des congés complémentaires non payés pour atteindre 30 jours.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Dates des congés',
+    source: 'CCN art. 48.1.1.3, 48.1.1.4 et 102.1.1',
+    body: (
+      <ul>
+        <li>Les dates se fixent d’un commun accord, au plus tard le 1er mars. À défaut d’accord, les parents (seul employeur) les fixent avant le 1er mars.</li>
+        <li>Congé principal (4 premières semaines) entre le 1er mai et le 31 octobre, dont au moins 12 jours ouvrables d’affilée.</li>
+        <li>Pas plus de 24 jours ouvrables d’affilée (Code du travail).</li>
+        <li>Jours pris hors du 1er mai au 31 octobre : 1 jour en plus pour 3 à 5 jours, 2 jours en plus pour 6 jours ou plus.</li>
+        <li>Malade pendant ses congés : ces jours ne sont pas décomptés et sont reposés plus tard.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Paiement des congés',
+    source: 'CCN art. 48.1.1.5 et 102.1.2',
+    body: (
+      <ul>
+        <li>On retient le plus favorable : le maintien du salaire ou 1/10e du salaire brut de l’année de référence.</li>
+        <li>Accueil 52 semaines : payés au moment où ils sont pris, à la place du salaire.</li>
+        <li>Accueil 46 semaines ou moins : en plus du salaire, en une fois en juin, au congé principal ou au fur et à mesure (selon le contrat). Aucune autre modalité n’est permise.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Absences de l’enfant',
+    source: 'CCN art. 105',
+    body: (
+      <ul>
+        <li>Une absence non prévue au contrat (convenance des parents) est payée.</li>
+        <li>Enfant malade, avec certificat médical ou bulletin d’hospitalisation remis au plus tard au retour : non payé dans la limite de 5 jours (courtes absences) sur 12 mois. Au-delà, le salaire est dû.</li>
+        <li>Absence de 14 jours calendaires d’affilée : au-delà, les parents reprennent le paiement ou rompent le contrat.</li>
+        <li>Les 12 mois se comptent depuis la date anniversaire de l’embauche. L’appli compte sur les 12 derniers mois.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Jours fériés',
+    source: 'CCN art. 47',
+    body: (
+      <ul>
+        <li>1er mai : chômé et payé. Travaillé seulement par accord, payé double (+100 %).</li>
+        <li>Autre férié chômé un jour habituellement travaillé : payé si elle a travaillé la veille et le lendemain (jours prévus au planning).</li>
+        <li>Férié travaillé : prévu au contrat ou accord écrit, majoré de 10 %.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Congés pour événements familiaux',
+    source: 'CCN art. 48.1.3.1',
+    body: (
+      <ul>
+        <li>Payés, sur justificatif, en jours ouvrables.</li>
+        <li>Son mariage ou PACS : 4 jours. Mariage ou PACS d’un enfant : 1 jour. Naissance ou adoption : 3 jours.</li>
+        <li>Décès d’un enfant : 12 jours (14 dans certains cas), plus 8 jours de deuil s’il avait moins de 25 ans.</li>
+        <li>Décès du conjoint, d’un parent, beau-parent, frère ou sœur : 3 jours. Grand-parent ou petit-enfant : 1 jour.</li>
+        <li>Annonce d’un handicap, d’une maladie chronique ou d’un cancer chez un enfant : 5 jours.</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Congés non payés',
+    source: 'CCN art. 48.2',
+    body: (
+      <ul>
+        <li>Son propre enfant malade (moins de 16 ans, certificat sous 48 h) : 3 jours par année civile, 5 si l’enfant a moins d’un an ou si elle a 3 enfants de moins de 16 ans.</li>
+        <li>Convenance personnelle : avec l’accord écrit préalable des parents.</li>
+        <li>Présence parentale, solidarité familiale, proche aidant : selon le Code du travail.</li>
+      </ul>
+    ),
+  },
+];
+
+/** Règles légales, dépliables une par une. */
+export function RulesScreen({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="screen">
+      <ScreenHeader
+        kicker="Assistante maternelle"
+        title="Règles légales"
+        actions={
+          <button type="button" className="icon-button" aria-label="Retour au planning" onClick={onClose}>
+            <Icon name="chevronLeft" />
+          </button>
+        }
+      />
+      <main className="screen__body rules">
+        <p className="rules__intro">
+          Résumé de la convention collective des particuliers employeurs (IDCC 3239). Touchez un thème pour le déplier.
+        </p>
+        {SECTIONS.map((section) => (
+          <details key={section.title} className="rule">
+            <summary className="rule__summary">{section.title}</summary>
+            <div className="rule__body">
+              {section.body}
+              <p className="rule__source">Source : {section.source}</p>
+            </div>
+          </details>
+        ))}
+        <a className="link-button" href={CCN_URL} target="_blank" rel="noreferrer">
+          Lire le texte officiel sur Légifrance
+        </a>
+        <p className="field__hint">Ce résumé ne remplace pas le texte officiel ni le contrat de travail.</p>
+      </main>
+    </div>
+  );
+}

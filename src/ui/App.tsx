@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Household } from '../application/useCases/GetHousehold';
+import { BottomNav, type Tab } from './components/BottomNav';
+import { HouseholdContext, type HouseholdState } from './householdContextValue';
+import { AbsencesScreen } from './screens/AbsencesScreen';
+import { AccountScreen } from './screens/AccountScreen';
+import { ActivityScreen } from './screens/ActivityScreen';
+import { WelcomeScreen } from './screens/WelcomeScreen';
+import { PlanningScreen } from './screens/PlanningScreen';
+import { useSharedSync } from './useSharedSync';
+import { useUseCases } from './useUseCases';
+
+export function App() {
+  const { getHousehold, countUnreadNotifications, sharing } = useUseCases();
+  const [unread, setUnread] = useState(0);
+  const [household, setHousehold] = useState<Household | null>(null);
+  const [tab, setTab] = useState<Tab>('planning');
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+
+  const [familyLabel, setFamilyLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getHousehold.execute().then((next) => {
+      setHousehold(next);
+      // Le nom de la famille n'est utile que si ce téléphone en suit plusieurs.
+      const mine = sharing?.listMyHouseholds.execute();
+      setFamilyLabel(
+        mine === undefined || mine.households.length < 2
+          ? null
+          : mine.households.find((h) => h.id === mine.currentId)?.label || 'la famille',
+      );
+    });
+  }, [getHousehold, sharing, version]);
+
+  // Mode partagé : dès qu'une famille est rattachée, on synchronise (même avant d'avoir ses données).
+  const linked = sharing === null ? household?.currentMember != null : sharing.isLinked();
+  const syncStatus = useSharedSync(sharing, linked, refresh);
+
+
+  const meId = household?.currentMember?.id;
+  const refreshUnread = useCallback(() => {
+    if (meId !== undefined) void countUnreadNotifications.execute(meId).then(setUnread);
+  }, [countUnreadNotifications, meId]);
+
+  // Recompte à chaque changement d'onglet, à chaque synchro et au retour au premier plan.
+  useEffect(() => {
+    refreshUnread();
+    window.addEventListener('focus', refreshUnread);
+    return () => window.removeEventListener('focus', refreshUnread);
+  }, [refreshUnread, tab, version]);
+
+  const state = useMemo<HouseholdState | null>(() => {
+    if (household?.currentMember == null) return null;
+    const byId = new Map(household.members.map((m) => [m.id, m]));
+    return {
+      members: household.members,
+      me: household.currentMember,
+      memberById: (id) => byId.get(id),
+      refresh,
+      dataVersion: version,
+      syncStatus,
+      familyLabel,
+    };
+  }, [household, refresh, version, syncStatus, familyLabel]);
+
+  if (household === null) return null; // lecture IndexedDB : quelques millisecondes
+  if (state === null && linked && sharing !== null) {
+    // Famille rattachée mais pas encore téléchargée sur ce téléphone.
+    return (
+      <div className="onboarding">
+        <div className="onboarding__intro">
+          <h1 className="onboarding__title">Chargement du planning…</h1>
+          <p className="onboarding__text">
+            {syncStatus === 'offline'
+              ? 'Pas de connexion internet. Le planning se téléchargera dès le retour du réseau.'
+              : 'Récupération des horaires de la famille.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+  if (state === null) return <WelcomeScreen onDone={refresh} />;
+
+  return (
+    <HouseholdContext value={state}>
+      <div className="app-shell">
+        {syncStatus === 'offline' && (
+          <p className="sync-banner" role="status">
+            Hors ligne : vos modifications partiront dès le retour du réseau.
+          </p>
+        )}
+        {tab === 'planning' && <PlanningScreen />}
+        {tab === 'absences' && <AbsencesScreen />}
+        {tab === 'activity' && <ActivityScreen onRead={refreshUnread} />}
+        {tab === 'account' && <AccountScreen />}
+        <BottomNav current={tab} onChange={setTab} unread={unread} />
+      </div>
+    </HouseholdContext>
+  );
+}
