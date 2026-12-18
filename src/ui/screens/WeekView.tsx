@@ -7,6 +7,7 @@ import { formatDuration, formatTimeOfDay } from '../../domain/time/TimeOfDay';
 import { AlertBanner } from '../components/AlertBanner';
 import { TodayCard } from '../components/TodayCard';
 import { WeekBar } from '../components/WeekBar';
+import { contractMinutesOf, contractReached } from '../../domain/rules/ContractWeek';
 import { useSwipe } from '../useSwipe';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
@@ -29,8 +30,10 @@ interface WeekViewProps {
 
 export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekViewProps) {
   const { getWeekSummary, copyWeek } = useUseCases();
-  const { me, memberById, familyLabel } = useHousehold();
+  const { me, members, memberById, familyLabel } = useHousehold();
+  const contractMinutes = contractMinutesOf(members);
   const { data: week, refresh } = useAsync(() => getWeekSummary.execute(anchor), [getWeekSummary, anchor]);
+  const restWeek = week !== null && contractReached(week.totalMinutes, contractMinutes);
   const [selected, setSelected] = useState<PlanningDay | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -98,7 +101,7 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
                     <span className="week-row__weekday">{WEEKDAY_SHORT[i]}</span>
                     <span className="week-row__day">{Number(day.date.slice(8))}</span>
                   </span>
-                  <WeekRowContent day={day} authorName={day.status === 'shift' ? memberById(day.shift.authorId)?.firstName : undefined} />
+                  <WeekRowContent day={day} rest={restWeek && day.status === 'empty'} contractMinutes={contractMinutes} authorName={day.status === 'shift' ? memberById(day.shift.authorId)?.firstName : undefined} />
                   {day.status === 'shift' && (
                     <span className="pill" style={memberStyle(memberById(day.shift.authorId)?.color)}>
                       {formatDuration(day.shift.end - day.shift.start)}
@@ -116,7 +119,7 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
               <strong>{formatDuration(week.totalMinutes)}</strong>
             </p>
           )}
-          {week !== null && week.totalMinutes > 0 && <WeekBar minutes={week.totalMinutes} />}
+          {week !== null && week.totalMinutes > 0 && <WeekBar minutes={week.totalMinutes} contractMinutes={contractMinutes} />}
 
           {me.role === 'parent' && (
             <button type="button" className="secondary-button" onClick={() => void copyToNextWeek()}>
@@ -148,7 +151,17 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
   );
 }
 
-function WeekRowContent({ day, authorName }: { day: PlanningDay; authorName: string | undefined }) {
+function WeekRowContent({
+  day,
+  rest,
+  contractMinutes,
+  authorName,
+}: {
+  day: PlanningDay;
+  rest: boolean;
+  contractMinutes: number | null;
+  authorName: string | undefined;
+}) {
   const [main, sub] =
     day.status === 'shift'
       ? [`${formatTimeOfDay(day.shift.start)} – ${formatTimeOfDay(day.shift.end)}`, `saisi par ${authorName ?? ''}`]
@@ -156,7 +169,9 @@ function WeekRowContent({ day, authorName }: { day: PlanningDay; authorName: str
         ? ['Férié', day.holidayName]
         : day.status === 'absence'
           ? [ABSENCE_LABELS[day.absence.kind], day.absence.reason ?? '']
-          : ['Pas de garde prévue', ''];
+          : rest && contractMinutes !== null
+            ? ['Repos', `${formatDuration(contractMinutes)} du contrat déjà atteintes, jour payé quand même`]
+            : ['Pas de garde prévue', ''];
   return (
     <span className="week-row__content">
       <span className={day.status === 'shift' ? 'week-row__main' : 'week-row__main week-row__main--muted'}>{main}</span>

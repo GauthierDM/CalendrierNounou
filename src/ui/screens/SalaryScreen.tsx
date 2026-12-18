@@ -135,7 +135,7 @@ export function SalaryScreen({ onClose }: { onClose: () => void }) {
         </form>
 
         <p className="field__hint">
-          Estimation : la régularisation annuelle et la comparaison avec le 1/10e (faite sur l’année du 1er juin au 31 mai) ne sont pas comptées. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le bulletin de salaire officiel est celui de Pajemploi. Sources :{' '}
+          Estimation : la régularisation annuelle et la comparaison avec le 1/10e (faite sur l’année du 1er juin au 31 mai) ne sont pas comptées. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le net est approché avec environ 22 % de cotisations salariales ; le net exact et le bulletin de salaire officiel sont ceux de Pajemploi. Sources :{' '}
           <a href="https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054254156" target="_blank" rel="noreferrer">
             avenant n° 10
           </a>
@@ -162,6 +162,7 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
     [`Heures complémentaires (${e.complementaryHours.toLocaleString('fr-FR')} h)`, e.complementaryPay],
     [`Heures majorées au-delà de 45 h (${e.majoredHours.toLocaleString('fr-FR')} h)`, e.majoredPay],
     ['Salaire brut', e.grossSalary, true],
+    ['Salaire net estimé (≈ 78 % du brut)', e.netSalary, true],
     ['Indemnités d’entretien', e.maintenance],
     ['Indemnités de repas', e.meals],
   ];
@@ -177,7 +178,9 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
         ))}
         <div className="estimate__row estimate__row--total">
           <dt>Total sans congés payés</dt>
-          <dd>{euros(e.total)}</dd>
+          <dd>
+            {euros(e.total)} brut · {euros(e.netTotal)} net
+          </dd>
         </div>
         <div className="estimate__row">
           <dt>{e.paidLeaveIncluded ? 'dont congés payés pris (déjà compris)' : 'Congés payés pris ce mois-ci (1/26e par jour)'}</dt>
@@ -185,7 +188,9 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
         </div>
         <div className="estimate__row estimate__row--total">
           <dt>Total avec congés payés</dt>
-          <dd>{euros(e.totalWithPaidLeave)}</dd>
+          <dd>
+            {euros(e.totalWithPaidLeave)} brut · {euros(e.netTotalWithPaidLeave)} net
+          </dd>
         </div>
       </dl>
     </section>

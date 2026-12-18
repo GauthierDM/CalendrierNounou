@@ -6,6 +6,7 @@ import { AlertBanner } from '../components/AlertBanner';
 import { MonthRecap } from '../components/MonthRecap';
 import { TodayCard } from '../components/TodayCard';
 import { WeekBar } from '../components/WeekBar';
+import { contractMinutesOf, contractReached } from '../../domain/rules/ContractWeek';
 import { useSwipe } from '../useSwipe';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
@@ -30,6 +31,7 @@ interface MonthViewProps {
 export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: MonthViewProps) {
   const { getMonthPlanning } = useUseCases();
   const { members, memberById, familyLabel } = useHousehold();
+  const contractMinutes = contractMinutesOf(members);
   const year = yearOf(anchor);
   const month = monthOf(anchor);
   const { data: planning, refresh } = useAsync(() => getMonthPlanning.execute(year, month), [getMonthPlanning, year, month]);
@@ -83,11 +85,12 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
                     key={day.date}
                     day={day}
                     color={day.status === 'shift' ? memberById(day.shift.authorId)?.color : undefined}
+                    rest={day.status === 'empty' && contractReached(week.minutes, contractMinutes)}
                     selected={selected?.date === day.date}
                     onSelect={setSelected}
                   />
                 ))}
-                {week.minutes > 0 && <WeekBar minutes={week.minutes} />}
+                {week.minutes > 0 && <WeekBar minutes={week.minutes} contractMinutes={contractMinutes} />}
               </Fragment>
             ))}
           </section>
@@ -151,11 +154,13 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
 interface DayCellProps {
   readonly day: PlanningDay;
   readonly color: string | undefined;
+  /** Jour vide d'une semaine qui a déjà ses heures de contrat. */
+  readonly rest: boolean;
   readonly selected: boolean;
   readonly onSelect: (day: PlanningDay) => void;
 }
 
-function DayCell({ day, color, selected, onSelect }: DayCellProps) {
+function DayCell({ day, color, rest, selected, onSelect }: DayCellProps) {
   const selectable = day.inScope && day.status !== 'weekend';
   const label =
     day.status === 'shift'
@@ -164,11 +169,14 @@ function DayCell({ day, color, selected, onSelect }: DayCellProps) {
         ? 'Férié'
         : day.status === 'absence'
           ? ABSENCE_SHORT_LABELS[day.absence.kind]
-          : '';
+          : rest
+            ? 'Repos'
+            : '';
   const className = [
     'day-cell',
     `day-cell--${day.status}`,
     day.status === 'absence' ? `day-cell--${day.absence.kind}` : '',
+    rest ? 'day-cell--rest' : '',
     day.inScope ? '' : 'day-cell--outside',
     day.status === 'shift' && day.shift.note?.trim() ? 'day-cell--note' : '',
     selected ? 'day-cell--selected' : '',

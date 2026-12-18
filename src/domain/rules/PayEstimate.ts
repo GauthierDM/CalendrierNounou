@@ -36,7 +36,19 @@ export interface PayEstimate {
   readonly paidLeave: number;
   readonly paidLeaveIncluded: boolean;
   readonly totalWithPaidLeave: number;
+  /** Salaire net estimé : brut × (1 − taux salarial). */
+  readonly netSalary: number;
+  /** Net + indemnités (non soumises aux cotisations), sans puis avec congés payés. */
+  readonly netTotal: number;
+  readonly netTotalWithPaidLeave: number;
 }
+
+/**
+ * Part salariale approximative (taux Pajemploi/URSSAF 2023-2024, hors Alsace-Moselle) :
+ * vieillesse 7,30 %, CSG-CRDS 9,65 % sur 98,25 %, IRCEM retraite 3,15 % + CEG 0,86 %, prévoyance 1,04 %.
+ * Taux 2026 non publiés de façon lisible : le net réel est celui de Pajemploi.
+ */
+export const EMPLOYEE_CONTRIBUTION_RATE = 0.22;
 
 const WEEKLY_CONVENTIONAL_HOURS = 45;
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -80,6 +92,9 @@ export function estimatePay(settings: PaySettings, work: MonthWork): PayEstimate
   const total = round2(grossSalary + maintenance + meals);
   const paidLeaveIncluded = settings.weeksPerYear === 52;
   const paidLeave = round2((baseSalary / 26) * work.paidLeaveDays);
+  const toNet = (gross: number): number => round2(gross * (1 - EMPLOYEE_CONTRIBUTION_RATE));
+  const netSalary = toNet(grossSalary);
+  const netTotal = round2(netSalary + maintenance + meals);
   return {
     baseSalary,
     unpaidHours: round2(unpaidHours),
@@ -95,5 +110,8 @@ export function estimatePay(settings: PaySettings, work: MonthWork): PayEstimate
     paidLeave,
     paidLeaveIncluded,
     totalWithPaidLeave: paidLeaveIncluded ? total : round2(total + paidLeave),
+    netSalary,
+    netTotal,
+    netTotalWithPaidLeave: paidLeaveIncluded ? netTotal : round2(netTotal + toNet(paidLeave)),
   };
 }
