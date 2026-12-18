@@ -28,6 +28,15 @@ describe('salaire estimé', () => {
     expect(e.maintenance).toBe(3.96);
   });
 
+  it('contrat de 47 h : n’ajoute que la majoration sur les heures contractuelles au-delà de 45 h', () => {
+    // Semaine à 48 h : 2 h contractuelles (majoration seule : 2 × 4,50 × 10 % = 0,90 €)
+    // + 1 h hors contrat payée en entier au taux majoré (4,95 €).
+    const e = estimatePay({ ...settings, contractHoursPerWeek: 47 }, { weekMinutes: [48 * 60], dayMinutes: [], careDays: 20, unpaidDays: 0, paidLeaveDays: 0 });
+    expect(e.complementaryPay).toBe(0);
+    expect(e.majoredHours).toBe(3);
+    expect(e.majoredPay).toBe(5.85);
+  });
+
   it('proratise l’entretien sans descendre sous 2,65 €', () => {
     const e = estimatePay(settings, { weekMinutes: [], dayMinutes: [3 * 60, 18 * 60], careDays: 20, unpaidDays: 0, paidLeaveDays: 0 });
     expect(e.maintenance).toBe(2.65 + 7.92);
@@ -39,9 +48,10 @@ describe('salaire estimé', () => {
     expect(e.absenceDeduction).toBe(78);
     expect(e.grossSalary).toBe(702);
     expect(e.totalWithPaidLeave).toBe(e.total);
-    const short = estimatePay({ ...settings, weeksPerYear: 46 }, { weekMinutes: [], dayMinutes: [], careDays: 20, unpaidDays: 0, paidLeaveDays: 0 });
-    expect(short.paidLeave).toBe(69);
-    expect(short.totalWithPaidLeave).toBe(759);
+    // 46 semaines : 690 € de mensualisé, 5 jours de congés pris = 690 / 26 × 5 = 132,69 € en plus.
+    const short = estimatePay({ ...settings, weeksPerYear: 46 }, { weekMinutes: [], dayMinutes: [], careDays: 20, unpaidDays: 0, paidLeaveDays: 5 });
+    expect(short.paidLeave).toBe(132.69);
+    expect(short.totalWithPaidLeave).toBe(822.69);
   });
 
   it('refuse un taux sous le minimum conventionnel', () => {

@@ -28,8 +28,10 @@ export interface PayEstimate {
   /** Salaire brut + indemnités (entretien, repas), sans congés payés. */
   readonly total: number;
   /**
-   * Congés payés du mois. 52 semaines : maintien de salaire (mensualisé / 26 par jour ouvrable),
-   * déjà compris dans le mensualisé. 46 semaines ou moins : 1/10e versé au fil de l'eau, en plus.
+   * Congés payés pris dans le mois, en maintien de salaire : mensualisé / 26 par jour ouvrable (DREETS BFC 2026).
+   * 52 semaines : ils remplacent le salaire, donc déjà compris. 46 semaines ou moins : versés en plus,
+   * au fur et à mesure de la prise (le versement de 10 % chaque mois est interdit).
+   * La comparaison avec le 1/10e se fait sur l'année (1er juin – 31 mai).
    */
   readonly paidLeave: number;
   readonly paidLeaveIncluded: boolean;
@@ -43,7 +45,8 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
  * Estimation du mois (hors régularisation annuelle) :
  * - absence d'enfant malade : retenue = mensualisé × heures d'absence / heures prévues du mois ;
  * - heures complémentaires : au-delà du contrat jusqu'à 45 h, au taux normal (art. 110.2, sauf contrat) ;
- * - heures majorées : au-delà de 45 h, taux × (1 + majoration) (art. 110.1) ;
+ * - heures majorées : au-delà de 45 h, taux × (1 + majoration) (art. 110.1) ; si le contrat dépasse 45 h,
+ *   seule la majoration s'ajoute pour les heures contractuelles déjà mensualisées ;
  * - entretien : proratisé sur 9 h, jamais moins de 2,65 € par jour (URSSAF).
  */
 export function estimatePay(settings: PaySettings, work: MonthWork): PayEstimate {
@@ -55,13 +58,20 @@ export function estimatePay(settings: PaySettings, work: MonthWork): PayEstimate
   const absenceDeduction = expectedHours === 0 ? 0 : round2(Math.min(baseSalary, (baseSalary * unpaidHours) / expectedHours));
   let complementaryHours = 0;
   let majoredHours = 0;
+  // Heures au-delà de 45 h qui ne sont PAS dans le contrat : ni comprises dans le mensualisé, donc payées en entier.
+  let majoredOutsideContractHours = 0;
   for (const minutes of work.weekMinutes) {
     const hours = minutes / 60;
     complementaryHours += Math.max(0, Math.min(hours, WEEKLY_CONVENTIONAL_HOURS) - settings.contractHoursPerWeek);
     majoredHours += Math.max(0, hours - WEEKLY_CONVENTIONAL_HOURS);
+    majoredOutsideContractHours += Math.max(0, hours - Math.max(WEEKLY_CONVENTIONAL_HOURS, settings.contractHoursPerWeek));
   }
   const complementaryPay = round2(complementaryHours * settings.hourlyGross);
-  const majoredPay = round2(majoredHours * settings.hourlyGross * (1 + settings.majorationPercent / 100));
+  // Contrat > 45 h : les heures contractuelles au-delà de 45 h sont déjà au mensualisé, on n'ajoute que la majoration
+  // (fiche technique SPAMAF n° 4) ; les heures hors contrat au-delà de 45 h sont payées au taux majoré complet.
+  const majoredPay = round2(
+    majoredHours * settings.hourlyGross * (settings.majorationPercent / 100) + majoredOutsideContractHours * settings.hourlyGross,
+  );
   const maintenance = round2(
     work.dayMinutes.reduce((sum, minutes) => sum + Math.max(PAY_MINIMUMS.maintenanceFloor, (settings.maintenancePerDay * minutes) / (9 * 60)), 0),
   );
@@ -69,7 +79,7 @@ export function estimatePay(settings: PaySettings, work: MonthWork): PayEstimate
   const grossSalary = round2(baseSalary - absenceDeduction + complementaryPay + majoredPay);
   const total = round2(grossSalary + maintenance + meals);
   const paidLeaveIncluded = settings.weeksPerYear === 52;
-  const paidLeave = round2(paidLeaveIncluded ? (baseSalary / 26) * work.paidLeaveDays : grossSalary / 10);
+  const paidLeave = round2((baseSalary / 26) * work.paidLeaveDays);
   return {
     baseSalary,
     unpaidHours: round2(unpaidHours),

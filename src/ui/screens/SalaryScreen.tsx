@@ -135,7 +135,7 @@ export function SalaryScreen({ onClose }: { onClose: () => void }) {
         </form>
 
         <p className="field__hint">
-          Estimation : la régularisation annuelle n’est pas comptée. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le bulletin de salaire officiel est celui de Pajemploi. Sources :{' '}
+          Estimation : la régularisation annuelle et la comparaison avec le 1/10e (faite sur l’année du 1er juin au 31 mai) ne sont pas comptées. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le bulletin de salaire officiel est celui de Pajemploi. Sources :{' '}
           <a href="https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054254156" target="_blank" rel="noreferrer">
             avenant n° 10
           </a>
@@ -180,7 +180,7 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
           <dd>{euros(e.total)}</dd>
         </div>
         <div className="estimate__row">
-          <dt>{e.paidLeaveIncluded ? 'dont congés payés (maintien, déjà compris)' : 'Congés payés au fil de l’eau (1/10e)'}</dt>
+          <dt>{e.paidLeaveIncluded ? 'dont congés payés pris (déjà compris)' : 'Congés payés pris ce mois-ci (1/26e par jour)'}</dt>
           <dd>{euros(e.paidLeave)}</dd>
         </div>
         <div className="estimate__row estimate__row--total">
