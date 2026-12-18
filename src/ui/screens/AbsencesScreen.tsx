@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { DomainError } from '../../domain/DomainError';
-import { ABSENCE_CHOICE_LABELS, ABSENCE_LABELS, absenceKindsFor, type Absence, type AbsenceKind } from '../../domain/model/Absence';
+import { ABSENCE_CHOICE_LABELS, ABSENCE_LABELS, absenceKindsFor, canCancelAbsence, type Absence, type AbsenceKind } from '../../domain/model/Absence';
 import type { LeaveSummary } from '../../application/useCases/GetLeaveSummary';
 import { MAX_CONSECUTIVE_LEAVE_DAYS } from '../../domain/rules/LeaveRules';
 import { frenchHolidays } from '../../domain/calendar/frenchHolidays';
@@ -12,6 +12,8 @@ import { useHousehold } from '../useHousehold';
 import { useUseCases } from '../useUseCases';
 
 const HORIZON_DAYS = 366;
+/** On garde visibles les absences récentes pour pouvoir corriger une erreur de saisie. */
+const PAST_DAYS = 60;
 
 const KIND_HINTS: Record<AbsenceKind, string> = {
   nannyLeave: 'Vos congés payés, comptés en jours ouvrables (du lundi au samedi, hors fériés).',
@@ -25,7 +27,8 @@ export function AbsencesScreen() {
   const { me, memberById } = useHousehold();
   const [today] = useState(todayIso);
   const horizon = addDays(today, HORIZON_DAYS);
-  const { data: absences, refresh } = useAsync(() => listAbsences.execute(today, horizon), [listAbsences, today]);
+  const since = addDays(today, -PAST_DAYS);
+  const { data: absences, refresh } = useAsync(() => listAbsences.execute(since, horizon), [listAbsences, today]);
   const { data: summary, refresh: refreshSummary } = useAsync(() => getLeaveSummary.execute(today), [getLeaveSummary, today]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function AbsencesScreen() {
 
   const cancel = async (absence: Absence) => {
     try {
-      await cancelAbsence.execute(absence.id, { from: today, to: horizon }, me.id);
+      await cancelAbsence.execute(absence.id, { from: since, to: horizon }, me);
       reload();
     } catch (e) {
       setError(e instanceof DomainError ? e.message : "L'annulation a échoué.");
@@ -78,7 +81,7 @@ export function AbsencesScreen() {
           </button>
         )}
 
-        <h2 className="section-title">À venir</h2>
+        <h2 className="section-title">Récentes et à venir</h2>
         {absences?.length === 0 && <p className="empty-state">Aucune absence prévue.</p>}
         <ul className="card-list">
           {absences?.map((a) => {
@@ -96,7 +99,7 @@ export function AbsencesScreen() {
                 <span className="card__meta">
                   {a.reason ? `${a.reason} · ` : ''}déclaré par {memberById(a.declaredBy)?.firstName ?? '?'}
                 </span>
-                {a.declaredBy === me.id && (
+                {canCancelAbsence(a, me) && (
                   <button type="button" className="link-button" onClick={() => void cancel(a)}>
                     Annuler cette absence
                   </button>

@@ -65,6 +65,14 @@ export function createAbsence(props: Absence, declarerRole: MemberRole): Absence
   return reason ? { ...rest, reason } : rest;
 }
 
+/**
+ * Les congés de la nounou ne s'annulent que par elle ; les absences de l'enfant et les fermetures,
+ * par n'importe quel parent (l'un peut corriger ce que l'autre a déclaré).
+ */
+export function canCancelAbsence(absence: Absence, member: { readonly id: string; readonly role: MemberRole }): boolean {
+  return absence.kind === 'nannyLeave' ? absence.declaredBy === member.id : member.role === 'parent';
+}
+
 export function absenceCovers(absence: Absence, date: IsoDate): boolean {
   return absence.from <= date && date <= absence.to;
 }

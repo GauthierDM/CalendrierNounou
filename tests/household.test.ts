@@ -69,14 +69,14 @@ describe('foyer, absences et copie de semaine', () => {
     await expect(declare.execute({ kind: 'childAbsence', from: '2027-01-29', to: '2027-01-29', declaredBy: parent.id })).rejects.toThrow(/déjà/);
   });
 
-  it("seul l'auteur annule une absence", async () => {
+  it("les parents annulent les absences de l'enfant, pas la nounou", async () => {
     const { absence } = await new DeclareAbsence(absences, shifts, members, ids).execute({
       kind: 'childAbsence', from: '2027-02-08', to: '2027-02-08', declaredBy: parent.id,
     });
     const cancel = new CancelAbsence(absences);
     const period = { from: isoDate('2027-01-01'), to: isoDate('2027-12-31') };
-    await expect(cancel.execute(absence.id, period, nanny.id)).rejects.toThrow();
-    await cancel.execute(absence.id, period, parent.id);
+    await expect(cancel.execute(absence.id, period, nanny)).rejects.toThrow();
+    await cancel.execute(absence.id, period, parent);
     expect(await absences.findOverlapping(period.from, period.to)).toHaveLength(0);
   });
 

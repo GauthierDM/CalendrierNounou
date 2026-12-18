@@ -152,8 +152,12 @@ create policy absences_insert on public.absences for insert
     and ((public.my_member(household_id)).role = 'nanny') = (kind = 'nannyLeave')
   );
 drop policy if exists absences_delete on public.absences;
+-- Congés : la nounou seule ; absences de l'enfant et fermetures : n'importe quel parent du foyer.
 create policy absences_delete on public.absences for delete
-  using (declared_by = (public.my_member(household_id)).id);
+  using (
+    declared_by = (public.my_member(household_id)).id
+    or (kind <> 'nannyLeave' and public.is_parent(household_id))
+  );
 
 drop policy if exists notifications_read on public.notifications;
 create policy notifications_read on public.notifications for select

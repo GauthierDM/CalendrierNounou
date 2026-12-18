@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { PlanningDay } from '../../application/useCases/planningDays';
 import { DomainError } from '../../domain/DomainError';
-import { ABSENCE_LABELS } from '../../domain/model/Absence';
+import { ABSENCE_LABELS, canCancelAbsence, type Absence } from '../../domain/model/Absence';
 import { latestEndOn } from '../../domain/rules/AvailabilityRules';
 import type { WorkTimeAlert } from '../../domain/rules/ChildminderRules';
 import { formatTimeOfDay, toInputValue, type TimeOfDay } from '../../domain/time/TimeOfDay';
@@ -18,7 +18,9 @@ export function DayPanel({ day, onSaved }: { day: PlanningDay; onSaved: (warning
   if (day.status === 'holiday') return <InfoPanel title={title} text={`Jour férié : ${day.holidayName}.`} />;
   if (day.status === 'absence') {
     const who = memberById(day.absence.declaredBy)?.firstName ?? '';
-    return <InfoPanel title={title} text={`${ABSENCE_LABELS[day.absence.kind]}, déclarée par ${who}.${day.absence.reason ? ` ${day.absence.reason}` : ''}`} />;
+    const text = `${ABSENCE_LABELS[day.absence.kind]}, déclarée par ${who}.${day.absence.reason ? ` ${day.absence.reason}` : ''}`;
+    if (!canCancelAbsence(day.absence, me)) return <InfoPanel title={title} text={text} />;
+    return <AbsencePanel title={title} text={text} absence={day.absence} onCancelled={() => onSaved([])} />;
   }
   if (me.role === 'nanny') {
     if (day.status !== 'shift') return <InfoPanel title={title} text="Pas de garde prévue ce jour-là." />;
@@ -38,6 +40,37 @@ function InfoPanel({ title, text }: { title: string; text: string }) {
     <section className="day-panel">
       <h2 className="day-panel__title">{title}</h2>
       <p className="day-panel__text">{text}</p>
+    </section>
+  );
+}
+
+/** Jour d'absence annulable : toute la période déclarée est retirée (les horaires ne sont pas recréés). */
+function AbsencePanel({ title, text, absence, onCancelled }: { title: string; text: string; absence: Absence; onCancelled: () => void }) {
+  const { cancelAbsence } = useUseCases();
+  const { me } = useHousehold();
+  const [error, setError] = useState<string | null>(null);
+  const multiDay = absence.from !== absence.to;
+  const cancel = async () => {
+    try {
+      await cancelAbsence.execute(absence.id, { from: absence.from, to: absence.to }, me);
+      onCancelled();
+    } catch (e) {
+      setError(e instanceof DomainError ? e.message : "L'annulation a échoué.");
+    }
+  };
+  return (
+    <section className="day-panel">
+      <h2 className="day-panel__title">{title}</h2>
+      <p className="day-panel__text">{text}</p>
+      {multiDay && <p className="field__hint">Elle couvre plusieurs jours : l'annulation la retire en entier.</p>}
+      {error !== null && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className="secondary-button" onClick={() => void cancel()}>
+        Annuler cette absence
+      </button>
     </section>
   );
 }
