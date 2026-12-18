@@ -15,7 +15,7 @@ import { JoinScreen } from './JoinScreen';
 const ROLE_LABELS = { parent: 'Parent', nanny: 'Nounou' } as const;
 
 export function AccountScreen() {
-  const { switchMember, changeMyColor, sharing } = useUseCases();
+  const { switchMember, changeMyColor, sharing, exportPlanning } = useUseCases();
   const { members, me, refresh, syncStatus } = useHousehold();
   const [error, setError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
@@ -131,6 +131,14 @@ export function AccountScreen() {
         <InstallCard persistent />
         <PushCard />
 
+        <section className="account-backup">
+          <h2 className="section-title">Sauvegarde</h2>
+          <p className="field__hint">Un fichier avec tout le planning (journées, absences, membres), à garder au cas où.</p>
+          <button type="button" className="secondary-button" onClick={() => void run(() => downloadBackup(exportPlanning))}>
+            Télécharger une sauvegarde
+          </button>
+        </section>
+
         {error !== null && (
           <p className="form-error" role="alert">
             {error}
@@ -146,4 +154,16 @@ export function AccountScreen() {
       </main>
     </div>
   );
+}
+
+/** Télécharge la sauvegarde JSON sous le nom planning-de-garde-AAAA-MM-JJ.json. */
+async function downloadBackup(exportPlanning: { execute: (exportedAt: string) => Promise<string> }): Promise<void> {
+  const now = new Date();
+  const json = await exportPlanning.execute(now.toISOString());
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `planning-de-garde-${now.toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
 }

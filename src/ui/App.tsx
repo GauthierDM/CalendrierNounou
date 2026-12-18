@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Household } from '../application/useCases/GetHousehold';
 import { BottomNav, type Tab } from './components/BottomNav';
+import { UndoToast } from './components/UndoToast';
 import { HouseholdContext, type HouseholdState } from './householdContextValue';
 import { AbsencesScreen } from './screens/AbsencesScreen';
 import { AccountScreen } from './screens/AccountScreen';
@@ -111,6 +112,7 @@ export function App() {
         {tab === 'absences' && <AbsencesScreen />}
         {tab === 'activity' && <ActivityScreen onRead={refreshUnread} />}
         {tab === 'account' && <AccountScreen />}
+        <UndoToast />
         <BottomNav current={tab} onChange={setTab} unread={unread} />
       </div>
     </HouseholdContext>

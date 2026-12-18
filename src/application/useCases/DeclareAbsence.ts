@@ -7,6 +7,7 @@ import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { MemberRepository } from '../ports/MemberRepository';
 import type { ShiftRepository } from '../ports/ShiftRepository';
+import type { ChangeHistory } from '../services/ChangeHistory';
 import type { PlanningNotifier } from '../services/PlanningNotifier';
 
 export interface DeclareAbsenceCommand {
@@ -32,6 +33,7 @@ export class DeclareAbsence {
   private readonly ids: IdGenerator;
   private readonly notifier: PlanningNotifier | null;
   private readonly calendar: WorkingCalendar;
+  private readonly history: ChangeHistory | null;
 
   public constructor(
     absences: AbsenceRepository,
@@ -40,6 +42,7 @@ export class DeclareAbsence {
     ids: IdGenerator,
     notifier: PlanningNotifier | null = null,
     calendar: WorkingCalendar = new WorkingCalendar(),
+    history: ChangeHistory | null = null,
   ) {
     this.absences = absences;
     this.shifts = shifts;
@@ -47,6 +50,7 @@ export class DeclareAbsence {
     this.ids = ids;
     this.notifier = notifier;
     this.calendar = calendar;
+    this.history = history;
   }
 
   public async execute(command: DeclareAbsenceCommand): Promise<DeclareAbsenceResult> {
@@ -71,6 +75,14 @@ export class DeclareAbsence {
     const covered = await this.shifts.findBetween(absence.from, absence.to);
     for (const shift of covered) await this.shifts.delete(shift.id);
     await this.absences.save(absence);
+    this.history?.record({
+      label: 'Absence déclarée',
+      authorId: declarer.id,
+      undo: async () => {
+        await this.absences.delete(absence.id);
+        for (const shift of covered) await this.shifts.save(shift);
+      },
+    });
     await this.notifier?.notify(declarer.id, { kind: 'absenceDeclared', from: absence.from, to: absence.to });
     return { absence, removedShifts: covered.length, longLeaveWarning: exceedsConsecutiveLeave(absence, this.calendar) };
   }

@@ -8,6 +8,7 @@ import { parseTimeOfDay } from '../../domain/time/TimeOfDay';
 import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { ShiftRepository } from '../ports/ShiftRepository';
+import type { ChangeHistory } from '../services/ChangeHistory';
 import type { PlanningNotifier } from '../services/PlanningNotifier';
 
 export interface PlanShiftCommand {
@@ -34,6 +35,7 @@ export class PlanShift {
   private readonly calendar: WorkingCalendar;
   private readonly ids: IdGenerator;
   private readonly notifier: PlanningNotifier | null;
+  private readonly history: ChangeHistory | null;
 
   public constructor(
     shifts: ShiftRepository,
@@ -41,12 +43,14 @@ export class PlanShift {
     calendar: WorkingCalendar,
     ids: IdGenerator,
     notifier: PlanningNotifier | null = null,
+    history: ChangeHistory | null = null,
   ) {
     this.shifts = shifts;
     this.absences = absences;
     this.calendar = calendar;
     this.ids = ids;
     this.notifier = notifier;
+    this.history = history;
   }
 
   public async execute(command: PlanShiftCommand): Promise<PlanShiftResult> {
@@ -79,6 +83,11 @@ export class PlanShift {
     if (blocking !== undefined) throw new DomainError(describeAlert(blocking));
 
     await this.shifts.save(shift);
+    this.history?.record({
+      label: existing === undefined ? 'Journée ajoutée' : 'Horaires modifiés',
+      authorId: command.authorId,
+      undo: () => (existing === undefined ? this.shifts.delete(shift.id) : this.shifts.save(existing)),
+    });
     await this.notifier?.notify(command.authorId, { kind: 'shiftSaved', date, isUpdate: existing !== undefined });
     return { shift, warnings: alerts };
   }

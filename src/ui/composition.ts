@@ -41,6 +41,10 @@ import { LocalStorageHouseholdDirectory } from '../infrastructure/sync/LocalStor
 import { SupabasePlanningRemote } from '../infrastructure/sync/SupabasePlanningRemote';
 import { readSupabaseConfig, readVapidPublicKey } from '../infrastructure/sync/supabaseConfig';
 import { WebPushChannel } from '../infrastructure/push/WebPushChannel';
+import { ChangeHistory } from '../application/services/ChangeHistory';
+import { ExportPlanning } from '../application/useCases/ExportPlanning';
+import { GetUpcomingDays } from '../application/useCases/GetUpcomingDays';
+import { GetUsualHours } from '../application/useCases/GetUsualHours';
 import { EnablePushNotifications } from '../application/useCases/EnablePushNotifications';
 
 /** Présent seulement quand le serveur partagé est configuré. */
@@ -76,6 +80,10 @@ export interface UseCases {
   readonly listNotifications: ListNotifications;
   readonly countUnreadNotifications: CountUnreadNotifications;
   readonly markNotificationsRead: MarkNotificationsRead;
+  readonly getUpcomingDays: GetUpcomingDays;
+  readonly getUsualHours: GetUsualHours;
+  readonly exportPlanning: ExportPlanning;
+  readonly history: ChangeHistory;
   readonly sharing: SharingUseCases | null;
 }
 
@@ -123,22 +131,27 @@ export function createUseCases(): UseCases {
   }
 
   const notifier = new PlanningNotifier(members, notifications, ids, new SystemClock());
+  const history = new ChangeHistory();
   return {
-    planShift: new PlanShift(shifts, absences, calendar, ids, notifier),
+    planShift: new PlanShift(shifts, absences, calendar, ids, notifier, history),
     getMonthPlanning: new GetMonthPlanning(shifts, absences, calendar),
     getWeekSummary: new GetWeekSummary(shifts, absences, calendar),
-    copyWeek: new CopyWeek(shifts, absences, calendar, ids, notifier),
+    copyWeek: new CopyWeek(shifts, absences, calendar, ids, notifier, history),
     setUpHousehold,
     getHousehold: new GetHousehold(members, session, remote),
     switchMember: new SwitchMember(members, session),
     changeMyColor: new ChangeMyColor(members),
-    declareAbsence: new DeclareAbsence(absences, shifts, members, ids, notifier, calendar),
+    declareAbsence: new DeclareAbsence(absences, shifts, members, ids, notifier, calendar, history),
     getLeaveSummary: new GetLeaveSummary(absences, calendar),
     listAbsences: new ListAbsences(absences),
-    cancelAbsence: new CancelAbsence(absences, notifier),
+    cancelAbsence: new CancelAbsence(absences, notifier, history),
     listNotifications: new ListNotifications(notifications),
     countUnreadNotifications: new CountUnreadNotifications(notifications),
     markNotificationsRead: new MarkNotificationsRead(notifications),
+    getUpcomingDays: new GetUpcomingDays(shifts, absences, calendar),
+    getUsualHours: new GetUsualHours(shifts),
+    exportPlanning: new ExportPlanning(members, shifts, absences),
+    history,
     sharing,
   };
 }

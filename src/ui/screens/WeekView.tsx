@@ -5,6 +5,9 @@ import { ABSENCE_LABELS } from '../../domain/model/Absence';
 import { addDays, monthOf, type IsoDate } from '../../domain/time/IsoDate';
 import { formatDuration, formatTimeOfDay } from '../../domain/time/TimeOfDay';
 import { AlertBanner } from '../components/AlertBanner';
+import { TodayCard } from '../components/TodayCard';
+import { WeekBar } from '../components/WeekBar';
+import { useSwipe } from '../useSwipe';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
 import { InstallCard } from '../install/InstallCard';
@@ -55,6 +58,7 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
       ? `${Number(monday.slice(8))} – ${Number(sunday.slice(8))} ${(MONTH_NAMES[monthOf(sunday) - 1] ?? '').toLowerCase()}`
       : `${formatDayMonth(monday)} – ${formatDayMonth(sunday)}`;
   const workdays = week?.days.slice(0, 5) ?? [];
+  const swipe = useSwipe(() => move(-1), () => move(1));
 
   return (
     <div className="screen">
@@ -79,8 +83,9 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
       </ScreenHeader>
 
       <main className="screen__body screen__body--split">
-        <div className="split__main">
+        <div className="split__main" {...swipe}>
           <InstallCard />
+          <TodayCard reloadKey={week} />
           {week?.alerts.map((alert, i) => (
             <AlertBanner key={i} alert={alert} />
           ))}
@@ -111,6 +116,7 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
               <strong>{formatDuration(week.totalMinutes)}</strong>
             </p>
           )}
+          {week !== null && week.totalMinutes > 0 && <WeekBar minutes={week.totalMinutes} />}
 
           {me.role === 'parent' && (
             <button type="button" className="secondary-button" onClick={() => void copyToNextWeek()}>
@@ -155,6 +161,7 @@ function WeekRowContent({ day, authorName }: { day: PlanningDay; authorName: str
     <span className="week-row__content">
       <span className={day.status === 'shift' ? 'week-row__main' : 'week-row__main week-row__main--muted'}>{main}</span>
       {sub && <span className="week-row__sub">{sub}</span>}
+      {day.status === 'shift' && day.shift.note?.trim() && <span className="week-row__note">Note : {day.shift.note}</span>}
     </span>
   );
 }

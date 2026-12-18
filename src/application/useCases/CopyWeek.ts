@@ -4,6 +4,7 @@ import { addDays, isoWeekday, startOfIsoWeek, type IsoDate } from '../../domain/
 import type { AbsenceRepository } from '../ports/AbsenceRepository';
 import type { IdGenerator } from '../ports/IdGenerator';
 import type { ShiftRepository } from '../ports/ShiftRepository';
+import type { ChangeHistory } from '../services/ChangeHistory';
 import type { PlanningNotifier } from '../services/PlanningNotifier';
 import { weekAround, evaluateWithCandidate, isBlocking } from '../../domain/rules/ChildminderRules';
 import type { Shift } from '../../domain/model/Shift';
@@ -21,6 +22,7 @@ export class CopyWeek {
   private readonly calendar: WorkingCalendar;
   private readonly ids: IdGenerator;
   private readonly notifier: PlanningNotifier | null;
+  private readonly history: ChangeHistory | null;
 
   public constructor(
     shifts: ShiftRepository,
@@ -28,12 +30,14 @@ export class CopyWeek {
     calendar: WorkingCalendar,
     ids: IdGenerator,
     notifier: PlanningNotifier | null = null,
+    history: ChangeHistory | null = null,
   ) {
     this.shifts = shifts;
     this.absences = absences;
     this.calendar = calendar;
     this.ids = ids;
     this.notifier = notifier;
+    this.history = history;
   }
 
   public async execute(sourceDay: IsoDate, authorId: string): Promise<CopyWeekResult> {
@@ -49,6 +53,7 @@ export class CopyWeek {
     const taken = new Set(nearby.filter((s) => s.date >= targetMonday && s.date <= targetSunday).map((s) => s.date));
     const context: Shift[] = [...nearby];
 
+    const copiedIds: string[] = [];
     let copied = 0;
     let skipped = 0;
     for (const shift of source) {
@@ -69,7 +74,17 @@ export class CopyWeek {
       }
       await this.shifts.save(copy);
       context.push(copy);
+      copiedIds.push(copy.id);
       copied += 1;
+    }
+    if (copied > 0) {
+      this.history?.record({
+        label: 'Semaine copiée',
+        authorId,
+        undo: async () => {
+          for (const id of copiedIds) await this.shifts.delete(id);
+        },
+      });
     }
     if (copied > 0) await this.notifier?.notify(authorId, { kind: 'weekCopied', fromMonday: sourceMonday, count: copied });
     return { copied, skipped };

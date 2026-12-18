@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { PlanningDay } from '../../application/useCases/planningDays';
 import { DomainError } from '../../domain/DomainError';
 import { ABSENCE_LABELS } from '../../domain/model/Absence';
@@ -43,7 +43,7 @@ function InfoPanel({ title, text }: { title: string; text: string }) {
 }
 
 function ShiftForm({ day, title, onSaved }: { day: PlanningDay; title: string; onSaved: (warnings: readonly WorkTimeAlert[]) => void }) {
-  const { planShift } = useUseCases();
+  const { planShift, getUsualHours } = useUseCases();
   const { me } = useHousehold();
   const latest: TimeOfDay | undefined = latestEndOn(day.date);
   const existing = day.status === 'shift' ? day.shift : null;
@@ -51,6 +51,32 @@ function ShiftForm({ day, title, onSaved }: { day: PlanningDay; title: string; o
   const [end, setEnd] = useState(existing ? toInputValue(existing.end) : latest !== undefined ? toInputValue(latest) : '17:00');
   const [note, setNote] = useState(existing?.note ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [usualHint, setUsualHint] = useState(false);
+  const touched = useRef(false);
+
+  // Jour vide : on propose les horaires du même jour de la semaine précédente.
+  useEffect(() => {
+    if (existing !== null) return;
+    let cancelled = false;
+    void getUsualHours.execute(day.date).then((usual) => {
+      if (cancelled || usual === null || touched.current) return;
+      setStart(toInputValue(usual.start));
+      setEnd(toInputValue(latest !== undefined && usual.end > latest ? latest : usual.end));
+      setUsualHint(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [existing, getUsualHours, day.date, latest]);
+
+  const changeStart = (value: string) => {
+    touched.current = true;
+    setStart(value);
+  };
+  const changeEnd = (value: string) => {
+    touched.current = true;
+    setEnd(value);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -66,12 +92,13 @@ function ShiftForm({ day, title, onSaved }: { day: PlanningDay; title: string; o
     <form className="day-panel" onSubmit={submit}>
       <h2 className="day-panel__title">{title}</h2>
       <div className="day-panel__times">
-        <TimeStepper label="Arrivée" value={start} onChange={setStart} />
-        <TimeStepper label="Départ" value={end} onChange={setEnd} {...(latest !== undefined ? { max: latest } : {})} />
+        <TimeStepper label="Arrivée" value={start} onChange={changeStart} />
+        <TimeStepper label="Départ" value={end} onChange={changeEnd} {...(latest !== undefined ? { max: latest } : {})} />
       </div>
+      {usualHint && <p className="field__hint">Horaires habituels de ce jour proposés : modifiez-les si besoin.</p>}
       {latest !== undefined && <p className="field__hint">Le mercredi, la garde s'arrête à {formatTimeOfDay(latest)} au plus tard.</p>}
       <label className="field">
-        Note pour la nounou
+        Note du jour (visible par tous)
         <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       {error !== null && <p className="form-error" role="alert">{error}</p>}

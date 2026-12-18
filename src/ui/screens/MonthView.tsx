@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import type { PlanningDay } from '../../application/useCases/planningDays';
 import { fromParts, monthOf, yearOf, type IsoDate } from '../../domain/time/IsoDate';
 import { formatDuration } from '../../domain/time/TimeOfDay';
 import { AlertBanner } from '../components/AlertBanner';
+import { MonthRecap } from '../components/MonthRecap';
+import { TodayCard } from '../components/TodayCard';
+import { WeekBar } from '../components/WeekBar';
+import { useSwipe } from '../useSwipe';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
 import { InstallCard } from '../install/InstallCard';
@@ -38,6 +42,7 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
   };
 
   const monthName = MONTH_NAMES[month - 1] ?? '';
+  const swipe = useSwipe(() => shiftMonth(-1), () => shiftMonth(1));
 
   return (
     <div className="screen">
@@ -62,22 +67,28 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
       </ScreenHeader>
 
       <main className="screen__body screen__body--split">
-        <div className="split__main">
+        <div className="split__main" {...swipe}>
           <InstallCard />
+          <TodayCard reloadKey={planning} />
           <section className="month-grid" aria-label="Calendrier du mois">
             {WEEKDAYS.map((d) => (
               <span key={d} className="month-grid__weekday">
                 {d}
               </span>
             ))}
-            {planning?.days.map((day) => (
-              <DayCell
-                key={day.date}
-                day={day}
-                color={day.status === 'shift' ? memberById(day.shift.authorId)?.color : undefined}
-                selected={selected?.date === day.date}
-                onSelect={setSelected}
-              />
+            {planning?.weeks.map((week, index) => (
+              <Fragment key={week.monday}>
+                {planning.days.slice(index * 7, index * 7 + 7).map((day) => (
+                  <DayCell
+                    key={day.date}
+                    day={day}
+                    color={day.status === 'shift' ? memberById(day.shift.authorId)?.color : undefined}
+                    selected={selected?.date === day.date}
+                    onSelect={setSelected}
+                  />
+                ))}
+                {week.minutes > 0 && <WeekBar minutes={week.minutes} />}
+              </Fragment>
             ))}
           </section>
 
@@ -112,6 +123,7 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
               </strong>
             </p>
           )}
+          {planning !== null && <MonthRecap planning={planning} month={month} title={`${monthName} ${year}`} />}
         </div>
 
         <div className="split__side">
@@ -158,6 +170,7 @@ function DayCell({ day, color, selected, onSelect }: DayCellProps) {
     `day-cell--${day.status}`,
     day.status === 'absence' ? `day-cell--${day.absence.kind}` : '',
     day.inScope ? '' : 'day-cell--outside',
+    day.status === 'shift' && day.shift.note?.trim() ? 'day-cell--note' : '',
     selected ? 'day-cell--selected' : '',
   ]
     .filter(Boolean)
