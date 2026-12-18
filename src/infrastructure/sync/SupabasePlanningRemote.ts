@@ -14,6 +14,7 @@ import type { Shift } from '../../domain/model/Shift';
 import { isoDate } from '../../domain/time/IsoDate';
 import type { TimeOfDay } from '../../domain/time/TimeOfDay';
 import type { HouseholdDirectory } from '../../application/ports/HouseholdDirectory';
+import type { PushSubscriptionData } from '../../application/ports/PushChannel';
 import type { SupabaseConfig } from './supabaseConfig';
 
 const MEMBER_COLUMNS = 'id, user_id, first_name, role, color';
@@ -157,6 +158,21 @@ export class SupabasePlanningRemote implements PlanningRemote {
 
   public regenerateJoinCode(memberId: string): Promise<string> {
     return this.rpc<string>('regenerate_join_code', { p_member_id: memberId });
+  }
+
+  public async savePushSubscription(memberId: string, subscription: PushSubscriptionData): Promise<void> {
+    await this.ensureSignedIn();
+    const { error } = await this.client.from('push_subscriptions').upsert(
+      {
+        endpoint: subscription.endpoint,
+        member_id: memberId,
+        household_id: this.requireHousehold(),
+        p256dh: subscription.p256dh,
+        auth: subscription.auth,
+      },
+      { onConflict: 'endpoint,member_id' },
+    );
+    if (error) throw new DomainError('Impossible d’activer les notifications. Vérifiez la connexion internet.');
   }
 
   public onRemoteChange(listener: () => void): () => void {

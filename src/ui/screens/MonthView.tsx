@@ -5,6 +5,7 @@ import { formatDuration } from '../../domain/time/TimeOfDay';
 import { AlertBanner } from '../components/AlertBanner';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
+import { InstallCard } from '../install/InstallCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDayMonth, formatLongDate, MONTH_NAMES } from '../dates';
 import { ABSENCE_SHORT_LABELS } from '../../domain/model/Absence';
@@ -62,6 +63,7 @@ export function MonthView({ anchor, onAnchorChange, toggle, onShowRules }: Month
 
       <main className="screen__body screen__body--split">
         <div className="split__main">
+          <InstallCard />
           <section className="month-grid" aria-label="Calendrier du mois">
             {WEEKDAYS.map((d) => (
               <span key={d} className="month-grid__weekday">

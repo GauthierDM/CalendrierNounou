@@ -2,6 +2,7 @@ import type { Absence } from '../../domain/model/Absence';
 import type { Member } from '../../domain/model/Member';
 import type { PlanningNotification } from '../../domain/model/PlanningNotification';
 import type { Shift } from '../../domain/model/Shift';
+import type { PushSubscriptionData } from './PushChannel';
 
 /** Tout ce que ce téléphone a le droit de voir du foyer. */
 export interface HouseholdSnapshot {
@@ -40,6 +41,8 @@ export interface PlanningRemote {
   push(change: PendingChange): Promise<void>;
   joinCodes(): Promise<JoinCode[]>;
   regenerateJoinCode(memberId: string): Promise<string>;
+  /** Enregistre ce téléphone pour recevoir les notifications du membre. */
+  savePushSubscription(memberId: string, subscription: PushSubscriptionData): Promise<void>;
   /** Appelle listener à chaque changement fait depuis un autre téléphone. Renvoie la désinscription. */
   onRemoteChange(listener: () => void): () => void;
 }

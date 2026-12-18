@@ -24,7 +24,7 @@ function describeChange(change: PlanningChange): string {
 
 const timeFormat = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** Onglet Activité : les changements faits par l'autre parent. L'ouverture marque tout comme lu. */
+/** Onglet Activité : les changements faits par les autres membres. L'ouverture marque tout comme lu. */
 export function ActivityScreen({ onRead }: { onRead: () => void }) {
   const { listNotifications, markNotificationsRead } = useUseCases();
   const { me, memberById } = useHousehold();
@@ -38,8 +38,7 @@ export function ActivityScreen({ onRead }: { onRead: () => void }) {
     <div className="screen">
       <ScreenHeader kicker="Activité" title="Changements récents" />
       <main className="screen__body">
-        {me.role !== 'parent' && <p className="empty-state">Les notifications de changement sont réservées aux parents.</p>}
-        {me.role === 'parent' && notifications?.length === 0 && (
+        {notifications?.length === 0 && (
           <p className="empty-state">Rien de neuf : personne d'autre n'a modifié le planning.</p>
         )}
         <ul className="card-list">

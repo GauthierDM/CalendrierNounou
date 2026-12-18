@@ -4,7 +4,10 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // GitHub Pages sert le site sous /<nom-du-dépôt>/.
-const base = process.env.GITHUB_PAGES === 'true' ? '/CalendrierNounou/' : '/';
+// Sur GitHub Pages, le site est servi sous /<nom du dépôt>/ : on le lit dans GITHUB_REPOSITORY
+// (fourni par GitHub Actions), pour qu'un renommage du dépôt ne casse rien.
+const repoName = process.env.GITHUB_REPOSITORY?.split('/')[1] ?? 'CalendrierNounou';
+const base = process.env.GITHUB_PAGES === 'true' ? `/${repoName}/` : '/';
 
 export default defineConfig({
   base,
@@ -29,7 +32,11 @@ export default defineConfig({
           { src: 'pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Notifications push : gestionnaire écrit à la main dans public/push-handler.js.
+        importScripts: ['push-handler.js'],
+      },
     }),
   ],
   test: { include: ['tests/**/*.test.ts'], environment: 'node' },

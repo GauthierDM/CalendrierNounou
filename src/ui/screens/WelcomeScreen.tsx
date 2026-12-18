@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { JoinCode } from '../../application/ports/PlanningRemote';
 import type { Member } from '../../domain/model/Member';
 import { InviteCodes } from '../components/InviteCodes';
+import { InstallCard } from '../install/InstallCard';
 import { reloadApp } from '../reloadApp';
 import { useUseCases } from '../useUseCases';
 import { JoinScreen } from './JoinScreen';
@@ -58,6 +59,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
             <h1 className="onboarding__title">Planning de garde</h1>
             <p className="onboarding__text">Les parents remplissent les horaires, la nounou les consulte sur son téléphone.</p>
           </div>
+          <InstallCard beforeSetup />
           <div className="choice-list">
             <button type="button" className="choice" onClick={() => setStep({ kind: 'create' })}>
               <span className="choice__title">Je crée le planning</span>

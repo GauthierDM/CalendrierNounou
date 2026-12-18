@@ -3,6 +3,7 @@ import { DomainError } from '../../domain/DomainError';
 import { ColorPanel } from '../components/ColorPanel';
 import { InviteCodes } from '../components/InviteCodes';
 import { ScreenHeader } from '../components/ScreenHeader';
+import { InstallCard } from '../install/InstallCard';
 import { memberStyle } from '../memberStyle';
 import { useAsync } from '../useAsync';
 import { useHousehold } from '../useHousehold';
@@ -125,6 +126,8 @@ export function AccountScreen() {
             onChange={(hex) => void run(() => changeMyColor.execute(me.id, hex)).then(refresh)}
           />
         )}
+
+        <InstallCard persistent />
 
         {error !== null && (
           <p className="form-error" role="alert">

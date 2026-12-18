@@ -64,6 +64,18 @@ create table if not exists public.notifications (
 );
 create index if not exists notifications_recipient_idx on public.notifications(recipient_id, created_at desc);
 
+
+-- Téléphones abonnés aux notifications push (un par membre et par téléphone).
+create table if not exists public.push_subscriptions (
+  endpoint text not null,
+  member_id uuid not null references public.members(id) on delete cascade,
+  household_id uuid not null references public.households(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now(),
+  primary key (endpoint, member_id)
+);
+
 -- ---------- Fonctions d'aide (security definer : évitent la récursion RLS) ----
 
 create or replace function public.my_member(p_household uuid)
@@ -109,6 +121,7 @@ alter table public.members enable row level security;
 alter table public.shifts enable row level security;
 alter table public.absences enable row level security;
 alter table public.notifications enable row level security;
+alter table public.push_subscriptions enable row level security;
 
 drop policy if exists households_read on public.households;
 create policy households_read on public.households for select using (public.is_member(id));
@@ -150,6 +163,12 @@ drop policy if exists notifications_mark_read on public.notifications;
 create policy notifications_mark_read on public.notifications for update
   using (recipient_id = (public.my_member(household_id)).id)
   with check (recipient_id = (public.my_member(household_id)).id);
+
+-- Chacun ne gère que ses propres abonnements ; la fonction d'envoi lit tout avec la clé serveur.
+drop policy if exists push_own on public.push_subscriptions;
+create policy push_own on public.push_subscriptions for all
+  using (member_id = (public.my_member(household_id)).id)
+  with check (member_id = (public.my_member(household_id)).id);
 
 -- ---------- Fonctions appelées par l'appli ----------------------------
 
@@ -262,6 +281,7 @@ grant usage on schema public to authenticated;
 grant select on public.households to authenticated;
 grant select, insert, update, delete on public.shifts, public.absences to authenticated;
 grant select, insert on public.notifications to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
 revoke select, insert, update on public.members from authenticated;
 grant select (id, household_id, user_id, first_name, role, color, created_at) on public.members to authenticated;

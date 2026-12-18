@@ -39,7 +39,9 @@ import {
 } from '../infrastructure/sync/RecordingRepositories';
 import { LocalStorageHouseholdDirectory } from '../infrastructure/sync/LocalStorageHouseholdDirectory';
 import { SupabasePlanningRemote } from '../infrastructure/sync/SupabasePlanningRemote';
-import { readSupabaseConfig } from '../infrastructure/sync/supabaseConfig';
+import { readSupabaseConfig, readVapidPublicKey } from '../infrastructure/sync/supabaseConfig';
+import { WebPushChannel } from '../infrastructure/push/WebPushChannel';
+import { EnablePushNotifications } from '../application/useCases/EnablePushNotifications';
 
 /** Présent seulement quand le serveur partagé est configuré. */
 export interface SharingUseCases {
@@ -53,6 +55,8 @@ export interface SharingUseCases {
   readonly listMyHouseholds: ListMyHouseholds;
   /** Change la famille affichée : l'appli est rechargée sur la base de cette famille. */
   readonly switchHousehold: SwitchHousehold;
+  /** null si la clé VAPID n'est pas configurée. */
+  readonly enablePush: EnablePushNotifications | null;
 }
 
 /** Racine de composition : seul endroit où l'UI connaît les adaptateurs concrets. */
@@ -93,6 +97,7 @@ export function createUseCases(): UseCases {
   let sharing: SharingUseCases | null = null;
   let setUpHousehold: HouseholdCreator = new SetUpHousehold(members, session, ids);
 
+  const vapidKey = readVapidPublicKey();
   if (remote !== null) {
     // Mode partagé : mêmes cas d'usage, mais chaque écriture part aussi vers le serveur.
     const changeLog = new DexieChangeLog(db);
@@ -113,6 +118,7 @@ export function createUseCases(): UseCases {
       isLinked: () => remote.isLinked(),
       listMyHouseholds: new ListMyHouseholds(directory),
       switchHousehold: new SwitchHousehold(directory),
+      enablePush: vapidKey === null ? null : new EnablePushNotifications(new WebPushChannel(vapidKey), remote),
     };
   }
 

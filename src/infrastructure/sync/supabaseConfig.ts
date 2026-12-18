@@ -13,3 +13,9 @@ export function readSupabaseConfig(): SupabaseConfig | null {
   if (!url || !publishableKey) return null;
   return { url, publishableKey };
 }
+
+/** Clé publique VAPID des notifications push (absente : pas de notifications téléphone). */
+export function readVapidPublicKey(): string | null {
+  const key = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+  return key ? key : null;
+}

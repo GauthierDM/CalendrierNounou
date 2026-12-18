@@ -7,6 +7,7 @@ import { formatDuration, formatTimeOfDay } from '../../domain/time/TimeOfDay';
 import { AlertBanner } from '../components/AlertBanner';
 import { DayPanel } from '../components/DayPanel';
 import { Icon } from '../components/Icon';
+import { InstallCard } from '../install/InstallCard';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { formatDayMonth, MONTH_NAMES } from '../dates';
 import { memberStyle } from '../memberStyle';
@@ -79,6 +80,7 @@ export function WeekView({ anchor, onAnchorChange, toggle, onShowRules }: WeekVi
 
       <main className="screen__body screen__body--split">
         <div className="split__main">
+          <InstallCard />
           {week?.alerts.map((alert, i) => (
             <AlertBanner key={i} alert={alert} />
           ))}

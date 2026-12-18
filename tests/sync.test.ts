@@ -67,6 +67,7 @@ class FakeRemote implements PlanningRemote {
   public async regenerateJoinCode(): Promise<string> {
     return 'NEW234';
   }
+  public async savePushSubscription(): Promise<void> {}
   public onRemoteChange(): () => void {
     return () => undefined;
   }

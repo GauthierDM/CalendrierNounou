@@ -62,11 +62,11 @@ describe('plafonds légaux à la saisie et notifications', () => {
     await expect(plan.execute({ date: '2027-01-12', start: '07:00', end: '12:00', authorId: claire.id })).rejects.toThrow(/11 h/);
   });
 
-  it("prévient l'autre parent, pas l'auteur ni la nounou", async () => {
+  it("prévient l'autre parent et la nounou, pas l'auteur", async () => {
     await plan.execute({ date: '2027-01-11', start: '08:00', end: '17:00', authorId: claire.id });
     expect(await notifications.countUnread(julien.id)).toBe(1);
+    expect(await notifications.countUnread(sylvie.id)).toBe(1);
     expect(await notifications.countUnread(claire.id)).toBe(0);
-    expect(await notifications.countUnread(sylvie.id)).toBe(0);
 
     await plan.execute({ date: '2027-01-11', start: '08:00', end: '16:00', authorId: julien.id });
     const [last] = await notifications.findForRecipient(claire.id, 10);
@@ -79,6 +79,7 @@ describe('plafonds légaux à la saisie et notifications', () => {
     });
     expect(await notifications.countUnread(claire.id)).toBe(1);
     expect(await notifications.countUnread(julien.id)).toBe(1);
+    expect(await notifications.countUnread(sylvie.id)).toBe(0);
     await notifications.markAllRead(claire.id);
     expect(await notifications.countUnread(claire.id)).toBe(0);
   });
