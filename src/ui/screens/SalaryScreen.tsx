@@ -105,6 +105,7 @@ export function SalaryScreen({ onClose }: { onClose: () => void }) {
 
         <form className="salary-form" onSubmit={submit}>
           <h2 className="section-title">Mes paramètres</h2>
+          <CalculationHelp />
           {FIELDS.map((field) => (
             <label key={field} className="field field--inline">
               <span>{PAY_FIELD_LABELS[field]}</span>
@@ -135,7 +136,7 @@ export function SalaryScreen({ onClose }: { onClose: () => void }) {
         </form>
 
         <p className="field__hint">
-          Estimation : la régularisation annuelle et la comparaison avec le 1/10e (faite sur l’année du 1er juin au 31 mai) ne sont pas comptées. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le net est approché avec environ 22 % de cotisations salariales ; le net exact et le bulletin de salaire officiel sont ceux de Pajemploi. Sources :{' '}
+          Estimation : la régularisation annuelle et la comparaison avec le 1/10e (faite sur l’année du 1er juin au 31 mai) ne sont pas comptées. Les absences non payées sont celles « Malade » (certificat, dans la limite de 5 jours sur 12 mois). Le net est approché avec le « chiffre magique » 0,7812 (21,88 % de cotisations salariales) ; le net exact et le bulletin de salaire officiel sont ceux de Pajemploi. Sources :{' '}
           <a href="https://www.legifrance.gouv.fr/conv_coll/article/KALIARTI000054254156" target="_blank" rel="noreferrer">
             avenant n° 10
           </a>
@@ -154,6 +155,48 @@ export function SalaryScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Détail des formules, dépliable sous « Mes paramètres ». */
+function CalculationHelp() {
+  return (
+    <details className="recap calc-help">
+      <summary className="recap__summary">ⓘ Comment c’est calculé</summary>
+      <ul className="calc-help__list">
+        <li>
+          <strong>Salaire mensualisé</strong> : taux horaire × heures par semaine × semaines par an ÷ 12. Exemple : 4,38 € × 35 h × 52 ÷ 12 = 664,30 €, le même
+          chaque mois.
+        </li>
+        <li>
+          <strong>Heures complémentaires</strong> : heures au-delà du contrat dans une semaine, jusqu’à 45 h, au taux normal.
+        </li>
+        <li>
+          <strong>Heures majorées</strong> : au-delà de 45 h dans une semaine, taux × (1 + majoration). Si le contrat dépasse déjà 45 h, seule la majoration
+          s’ajoute pour ces heures.
+        </li>
+        <li>
+          <strong>Absences non payées</strong> (enfant malade avec certificat) : mensualisé × heures manquées ÷ heures prévues dans le mois.
+        </li>
+        <li>
+          <strong>Salaire brut</strong> = mensualisé − absences + complémentaires + majorées. <strong>Net estimé</strong> = brut × 0,7812 (le « chiffre magique »).
+        </li>
+        <li>
+          <strong>Entretien</strong>, par jour de garde réel : montant pour 9 h × heures du jour ÷ 9, jamais moins de 2,65 €. Exemple avec 3,96 € : 2,65 € jusqu’à
+          6 h environ, puis + 0,44 € par heure (8 h → 3,52 €, 10 h → 4,40 €). Pas de cotisations : il s’ajoute au brut et au net.
+        </li>
+        <li>
+          <strong>Repas</strong> : montant par jour × jours de garde.
+        </li>
+        <li>
+          <strong>Congés payés</strong> : sur 52 semaines, déjà compris dans le mensualisé (rien en plus, rien en moins). Sur 46 semaines ou moins : mensualisé ÷
+          26 par jour pris, en plus.
+        </li>
+        <li>
+          <strong>Total du mois</strong> = salaire brut (ou net) + entretien + repas.
+        </li>
+      </ul>
+    </details>
+  );
+}
+
 function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) {
   const e = item.estimate;
   const rows: [string, number, boolean?][] = [
@@ -162,7 +205,7 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
     [`Heures complémentaires (${e.complementaryHours.toLocaleString('fr-FR')} h)`, e.complementaryPay],
     [`Heures majorées au-delà de 45 h (${e.majoredHours.toLocaleString('fr-FR')} h)`, e.majoredPay],
     ['Salaire brut', e.grossSalary, true],
-    ['Salaire net estimé (≈ 78 % du brut)', e.netSalary, true],
+    ['Salaire net estimé (brut × 0,7812)', e.netSalary, true],
     ['Indemnités d’entretien', e.maintenance],
     ['Indemnités de repas', e.meals],
   ];
@@ -177,21 +220,32 @@ function EstimateCard({ title, item }: { title: string; item: MemberEstimate }) 
           </div>
         ))}
         <div className="estimate__row estimate__row--total">
-          <dt>Total sans congés payés</dt>
+          <dt>{e.paidLeaveIncluded ? 'Total du mois' : 'Total sans congés payés'}</dt>
           <dd>
             {euros(e.total)} brut · {euros(e.netTotal)} net
           </dd>
         </div>
-        <div className="estimate__row">
-          <dt>{e.paidLeaveIncluded ? 'dont congés payés pris (déjà compris)' : 'Congés payés pris ce mois-ci (1/26e par jour)'}</dt>
-          <dd>{euros(e.paidLeave)}</dd>
-        </div>
-        <div className="estimate__row estimate__row--total">
-          <dt>Total avec congés payés</dt>
-          <dd>
-            {euros(e.totalWithPaidLeave)} brut · {euros(e.netTotalWithPaidLeave)} net
-          </dd>
-        </div>
+        {e.paidLeaveIncluded ? (
+          // 52 semaines : les congés remplacent le salaire des jours pris, le mensualisé reste entier.
+          <p className="field__hint">
+            {e.paidLeave > 0
+              ? `Congés payés de ce mois : ${euros(e.paidLeave)} brut, déjà inclus dans le salaire mensualisé. Sans eux, ces jours seraient retirés du salaire.`
+              : 'Contrat sur 52 semaines : les congés payés sont inclus dans le salaire mensualisé, payés au moment où ils sont pris.'}
+          </p>
+        ) : (
+          <>
+            <div className="estimate__row">
+              <dt>Congés payés pris ce mois-ci (1/26e par jour)</dt>
+              <dd>{euros(e.paidLeave)}</dd>
+            </div>
+            <div className="estimate__row estimate__row--total">
+              <dt>Total avec congés payés</dt>
+              <dd>
+                {euros(e.totalWithPaidLeave)} brut · {euros(e.netTotalWithPaidLeave)} net
+              </dd>
+            </div>
+          </>
+        )}
       </dl>
     </section>
   );

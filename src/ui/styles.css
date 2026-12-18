@@ -362,3 +362,5 @@ button, input, textarea { font: inherit; color: inherit; }
 .day-cell--rest .day-cell__label { font-style: italic; }
 .week-bar { flex-wrap: wrap; }
 .week-bar__extra { flex-basis: 100%; font-size: 0.6875rem; color: var(--color-warning); }
+.calc-help { margin-bottom: 0.75rem; }
+.calc-help__list { margin: 0; padding: 0 1rem 1rem 2rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem; line-height: 1.5; }

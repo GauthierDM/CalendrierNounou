@@ -46,9 +46,10 @@ export interface PayEstimate {
 /**
  * Part salariale approximative (taux Pajemploi/URSSAF 2023-2024, hors Alsace-Moselle) :
  * vieillesse 7,30 %, CSG-CRDS 9,65 % sur 98,25 %, IRCEM retraite 3,15 % + CEG 0,86 %, prévoyance 1,04 %.
- * Taux 2026 non publiés de façon lisible : le net réel est celui de Pajemploi.
+ * « Chiffre magique » des assistantes maternelles : net = brut × 0,7812 (cohérent avec la fiche DREETS 2026 :
+ * 4,20 € brut = 3,28 € net). Hors Alsace-Moselle. Le net réel est celui de Pajemploi.
  */
-export const EMPLOYEE_CONTRIBUTION_RATE = 0.22;
+export const EMPLOYEE_CONTRIBUTION_RATE = 0.2188;
 
 const WEEKLY_CONVENTIONAL_HOURS = 45;
 const round2 = (value: number): number => Math.round(value * 100) / 100;

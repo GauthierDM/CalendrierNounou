@@ -27,7 +27,7 @@ describe('salaire estimé', () => {
     expect(e.majoredPay).toBe(9.9);
     expect(e.maintenance).toBe(3.96);
     // Net : brut × 0,78, entretien ajouté sans cotisations.
-    expect(e.netSalary).toBe(Math.round((780 + 22.5 + 9.9) * 0.78 * 100) / 100);
+    expect(e.netSalary).toBe(Math.round((780 + 22.5 + 9.9) * 0.7812 * 100) / 100);
     expect(e.netTotal).toBe(Math.round((e.netSalary + 3.96) * 100) / 100);
   });
 
